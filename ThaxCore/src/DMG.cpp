@@ -245,7 +245,14 @@ dmg::globals::TILEMAP_BUFFER dmg::DMG::GetWindowTilemapBuffer() const
     throw std::runtime_error{"Trying to get LCD Buffer without an existing PPU."};
 }
 
-void dmg::DMG::SetRegisters(const CPUInfo& register_info)
+std::string dmg::DMG::GetGameName() const
+{
+    if (m_cartridge)
+        return m_cartridge->GetGameName();
+    return {};
+}
+
+void dmg::DMG::SetRegisters(const CPUInfo& register_info) const
 {
     m_cpu->SetRegisters(register_info);
 }

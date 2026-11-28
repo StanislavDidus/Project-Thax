@@ -1,7 +1,5 @@
 #include "ControlUnit.hpp"
 
-#include <filesystem>
-
 #include "DMG/Utils/Log.hpp"
 #include "CPU.hpp"
 
@@ -301,7 +299,7 @@ uint32_t dmg::ControlUnit::ExecuteOpcode(const uint32_t opcode)
         case 0xFF: return RST(0x38);                                   // RST 7
 
         default:
-            DMG_WARN("There is no matching instruction for this opcode: %d", opcode);
+            DMG_WARN("There is no matching instruction for this opcode: {}", opcode);
             return 4;
     }
 }
@@ -584,7 +582,7 @@ uint32_t dmg::ControlUnit::CB_Table()
     case 0xFF: return SET(7, m_cpu.A); // SET 7, A
 
     default:
-        DMG_WARN("There is no matching instruction for is opcode: CB-%d", opcode);
+        DMG_WARN("There is no matching instruction for is opcode: CB-{}", opcode);
         return 4;
     }
 }

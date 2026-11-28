@@ -43,7 +43,8 @@ namespace dmg
             throw std::runtime_error{"Failed to ream from a file"};
         }
 
-        for (int i = 0x134; i <= 0x143; ++i)
+        static int title_length = 16;
+        for (int i = 0x134; i <= 0x134 + title_length; ++i)
             m_game_name += static_cast<char>(ROM[i]);
 
         ResizeROM();
@@ -132,6 +133,11 @@ namespace dmg
     {
         if (MBC)
             MBC->WriteRAM(address, value);
+    }
+
+    const std::string& Cartridge::GetGameName() const
+    {
+        return m_game_name;
     }
 
     void Cartridge::CreateMBC()

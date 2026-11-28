@@ -6,19 +6,19 @@
 namespace dmg
 {
 
-    uint32_t dmg::ControlUnit::NOP()
+    uint32_t ControlUnit::NOP()
     {
         return 4;
     }
 
-    uint32_t dmg::ControlUnit::STOP()
+    uint32_t ControlUnit::STOP()
     {
         m_cpu.m_current_state = CPU::State::STOP;
 
         return 4;
     }
 
-    uint32_t dmg::ControlUnit::DI()
+    uint32_t ControlUnit::DI()
     {
         m_cpu.IME = false;
         m_cpu.set_IME = false;
@@ -27,7 +27,7 @@ namespace dmg
         return 4;
     }
 
-     uint32_t dmg::ControlUnit::HALT()
+     uint32_t ControlUnit::HALT()
     {
         if (m_cpu.IME == false && m_cpu.m_interrupt_controller.IsInterruptPending())
         {
@@ -43,7 +43,7 @@ namespace dmg
         return 4;
     }
 
-    uint32_t dmg::ControlUnit::RLCA()
+    uint32_t ControlUnit::RLCA()
     {
         uint8_t value = m_cpu.A.Read();
 
@@ -62,7 +62,7 @@ namespace dmg
         return 4;
     }
 
-    uint32_t dmg::ControlUnit::RLA()
+    uint32_t ControlUnit::RLA()
     {
         uint8_t value = m_cpu.A.Read();
 
@@ -82,7 +82,7 @@ namespace dmg
         return 4;
     }
 
-    // Implementation was found on this website: https://blog.ollien.com/posts/gb-daa/
+    // Implementation was found on this website: h//blog.ollien.com/posts/gb-daa/
     uint32_t ControlUnit::DAA()
     {
         uint8_t offset = 0u;
@@ -118,7 +118,7 @@ namespace dmg
         return 4;
     }
 
-    uint32_t dmg::ControlUnit::SCF()
+    uint32_t ControlUnit::SCF()
     {
         m_cpu.F.SetFlagN(false);
         m_cpu.F.SetFlagH(false);
@@ -127,7 +127,7 @@ namespace dmg
         return 4;
     }
 
-    uint32_t dmg::ControlUnit::EI()
+    uint32_t ControlUnit::EI()
     {
         m_cpu.set_IME = true;
         m_cpu.set_IME_delay = true;
@@ -135,7 +135,7 @@ namespace dmg
         return 4;
     }
 
-    uint32_t dmg::ControlUnit::RRCA()
+    uint32_t ControlUnit::RRCA()
     {
         uint8_t value = m_cpu.A.Read();
 
@@ -154,7 +154,7 @@ namespace dmg
         return 4;
     }
 
-    uint32_t dmg::ControlUnit::RRA()
+    uint32_t ControlUnit::RRA()
     {
         uint8_t value = m_cpu.A.Read();
 
@@ -174,7 +174,7 @@ namespace dmg
         return 4;
     }
 
-    uint32_t dmg::ControlUnit::CPL()
+    uint32_t ControlUnit::CPL()
     {
         m_cpu.A.Write(~m_cpu.A.Read());
 
@@ -184,7 +184,7 @@ namespace dmg
         return 4;
     }
 
-    uint32_t dmg::ControlUnit::CCF()
+    uint32_t ControlUnit::CCF()
     {
         m_cpu.F.SetFlagC(!m_cpu.F.ReadFlagC());
 
@@ -194,7 +194,7 @@ namespace dmg
         return 4;
     }
 
-    uint32_t dmg::ControlUnit::JR_NZ()
+    uint32_t ControlUnit::JR_NZ()
     {
         int8_t s8 = ReadS8();
         if (m_cpu.F.ReadFlagZ() == 0)
@@ -206,7 +206,7 @@ namespace dmg
         return 8;
     }
 
-    uint32_t dmg::ControlUnit::JR_NC()
+    uint32_t ControlUnit::JR_NC()
     {
         int8_t s8 = ReadS8();
         if (m_cpu.F.ReadFlagC() == 0)
@@ -219,14 +219,14 @@ namespace dmg
         return 8;
     }
 
-    uint32_t dmg::ControlUnit::JR()
+    uint32_t ControlUnit::JR()
     {
         m_cpu.PC.JumpRelative(ReadS8());
 
         return 12;
     }
 
-    uint32_t dmg::ControlUnit::JR_Z(int8_t s8)
+    uint32_t ControlUnit::JR_Z(int8_t s8)
     {
         if (m_cpu.F.ReadFlagZ() == 1)
         {
@@ -238,7 +238,7 @@ namespace dmg
         return 8;
     }
 
-    uint32_t dmg::ControlUnit::JR_C(int8_t s8)
+    uint32_t ControlUnit::JR_C(int8_t s8)
     {
         if (m_cpu.F.ReadFlagC() == 1)
         {
@@ -250,21 +250,21 @@ namespace dmg
          return 8;
     }
 
-    uint32_t dmg::ControlUnit::JP()
+    uint32_t ControlUnit::JP()
     {
         m_cpu.PC.WriteWord(ReadA16());
 
         return 16;
     }
 
-    uint32_t dmg::ControlUnit::JP(ATwoByteRegister& reg)
+    uint32_t ControlUnit::JP(ATwoByteRegister& reg)
     {
         m_cpu.PC.WriteWord(reg.ReadWord());
 
         return 4;
     }
 
-    uint32_t dmg::ControlUnit::JP_NZ()
+    uint32_t ControlUnit::JP_NZ()
     {
         uint16_t a16 = ReadA16();
         if (m_cpu.F.ReadFlagZ() == 0)
@@ -277,7 +277,7 @@ namespace dmg
         return 12;
     }
 
-    uint32_t dmg::ControlUnit::JP_NC()
+    uint32_t ControlUnit::JP_NC()
     {
         uint16_t a16 = ReadA16();
         if (m_cpu.F.ReadFlagC() == 0)
@@ -290,7 +290,7 @@ namespace dmg
         return 12;
     }
 
-    uint32_t dmg::ControlUnit::JP_Z()
+    uint32_t ControlUnit::JP_Z()
     {
         uint16_t a16 = ReadA16();
         if (m_cpu.F.ReadFlagZ() == 1)
@@ -303,7 +303,7 @@ namespace dmg
         return 12;
     }
 
-    uint32_t dmg::ControlUnit::JP_C()
+    uint32_t ControlUnit::JP_C()
     {
         uint16_t a16 = ReadA16();
         if (m_cpu.F.ReadFlagC() == 1)
@@ -316,7 +316,7 @@ namespace dmg
         return 12;
     }
 
-    uint32_t dmg::ControlUnit::RST(uint8_t value)
+    uint32_t ControlUnit::RST(uint8_t value)
     {
         m_cpu.WriteMemory(--m_cpu.SP, m_cpu.PC.ReadHigh());
         m_cpu.WriteMemory(--m_cpu.SP, m_cpu.PC.ReadLow());
@@ -326,42 +326,42 @@ namespace dmg
         return 16;
     }
 
-    uint32_t dmg::ControlUnit::LD(AByteRegister& dst, AByteRegister& src)
+    uint32_t ControlUnit::LD(AByteRegister& dst, AByteRegister& src)
     {
         dst.Write(src.Read());
 
         return 4;
     }
 
-    uint32_t dmg::ControlUnit::LD(Address address, AByteRegister& src)
+    uint32_t ControlUnit::LD(Address address, AByteRegister& src)
     {
         m_cpu.WriteMemory(address.m_address, src.Read());
 
         return 8;
     }
 
-    uint32_t dmg::ControlUnit::LD(AByteRegister& reg, uint8_t d8)
+    uint32_t ControlUnit::LD(AByteRegister& reg, uint8_t d8)
     {
         reg.Write(d8);
 
         return 8;
     }
 
-    uint32_t dmg::ControlUnit::LD(Address address, uint8_t d8)
+    uint32_t ControlUnit::LD(Address address, uint8_t d8)
     {
         m_cpu.WriteMemory(address.m_address, d8);
 
         return 12;
     }
 
-    uint32_t dmg::ControlUnit::LD(AByteRegister& reg, Address address)
+    uint32_t ControlUnit::LD(AByteRegister& reg, Address address)
     {
         reg.Write(m_cpu.ReadMemory(address.m_address));
 
         return 8;
     }
 
-    uint32_t dmg::ControlUnit::LD_SP_S8(ATwoByteRegister& dst)
+    uint32_t ControlUnit::LD_SP_S8(ATwoByteRegister& dst)
     {
         int8_t s8 = ReadS8();
         uint16_t sp = m_cpu.SP.ReadWord();
@@ -376,14 +376,14 @@ namespace dmg
         return 12;
     }
 
-    uint32_t dmg::ControlUnit::LD_SP(ATwoByteRegister& dst)
+    uint32_t ControlUnit::LD_SP(ATwoByteRegister& dst)
     {
         dst.WriteWord(m_cpu.HL.ReadWord());
 
         return 8;
     }
 
-    uint32_t dmg::ControlUnit::LD_SP()
+    uint32_t ControlUnit::LD_SP()
     {
         uint16_t a16 = ReadA16();
         m_cpu.WriteMemory(a16, m_cpu.SP.ReadLow());
@@ -392,56 +392,56 @@ namespace dmg
         return 20;
     }
 
-    uint32_t dmg::ControlUnit::LD_internal_a8()
+    uint32_t ControlUnit::LD_internal_a8()
     {
         m_cpu.WriteMemory(MakeUint16t(0xFF, ReadA8()), m_cpu.A.Read());
 
         return 12;
     }
 
-    uint32_t dmg::ControlUnit::LD_internal_c()
+    uint32_t ControlUnit::LD_internal_c()
     {
         m_cpu.WriteMemory(MakeUint16t(0xFF, m_cpu.C.Read()), m_cpu.A.Read());
 
         return 8;
     }
 
-    uint32_t dmg::ControlUnit::LD_internal_a8_()
+    uint32_t ControlUnit::LD_internal_a8_()
     {
         m_cpu.A.Write(m_cpu.ReadMemory(MakeUint16t(0xFF, ReadA8())));
 
         return 12;
     }
 
-    uint32_t dmg::ControlUnit::LD_internal_c_()
+    uint32_t ControlUnit::LD_internal_c_()
     {
         m_cpu.A.Write(m_cpu.ReadMemory(MakeUint16t(0xFF, m_cpu.C.Read())));
 
         return 8;
     }
 
-    uint32_t dmg::ControlUnit::LD_a16()
+    uint32_t ControlUnit::LD_a16()
     {
         m_cpu.WriteMemory(ReadA16(), m_cpu.A.Read());
 
         return 16;
     }
 
-    uint32_t dmg::ControlUnit::LD_a16_()
+    uint32_t ControlUnit::LD_a16_()
     {
         m_cpu.A.Write(m_cpu.ReadMemory(ReadA16()));
 
         return 16;
     }
 
-    uint32_t dmg::ControlUnit::LD(ATwoByteRegister& reg)
+    uint32_t ControlUnit::LD(ATwoByteRegister& reg)
     {
         reg.WriteWord(ReadD16());
 
         return 12;
     }
 
-    uint32_t dmg::ControlUnit::ADD(AByteRegister& dst, const AByteRegister& src)
+    uint32_t ControlUnit::ADD(AByteRegister& dst, const AByteRegister& src)
     {
         uint16_t result = dst.Read() + src.Read();
 
@@ -455,7 +455,7 @@ namespace dmg
         return 4;
     }
 
-    uint32_t dmg::ControlUnit::ADD(AByteRegister& dst, Address address)
+    uint32_t ControlUnit::ADD(AByteRegister& dst, Address address)
     {
         uint16_t result = dst.Read() + m_cpu.ReadMemory(address.m_address);
 
@@ -469,7 +469,7 @@ namespace dmg
         return 8;
     }
 
-    uint32_t dmg::ControlUnit::ADD(AByteRegister& dst, uint8_t d8)
+    uint32_t ControlUnit::ADD(AByteRegister& dst, uint8_t d8)
     {
         uint16_t result = dst.Read() + d8;
 
@@ -483,7 +483,7 @@ namespace dmg
         return 8;
     }
 
-    uint32_t dmg::ControlUnit::ADD(ATwoByteRegister& dst, int8_t s8)
+    uint32_t ControlUnit::ADD(ATwoByteRegister& dst, int8_t s8)
     {
         const uint16_t sp = dst.ReadWord();
         const uint16_t result = static_cast<uint16_t>(sp + s8);
@@ -498,7 +498,7 @@ namespace dmg
         return 16;
     }
 
-    uint32_t dmg::ControlUnit::ADD(ATwoByteRegister& dst, ATwoByteRegister& src)
+    uint32_t ControlUnit::ADD(ATwoByteRegister& dst, ATwoByteRegister& src)
     {
         uint32_t result = dst.ReadWord() + src.ReadWord();
 
@@ -511,7 +511,7 @@ namespace dmg
         return 8;
     }
 
-    uint32_t dmg::ControlUnit::ADC(AByteRegister& src)
+    uint32_t ControlUnit::ADC(AByteRegister& src)
     {
         uint8_t carry_flag = m_cpu.F.ReadFlagC();
         uint16_t result = m_cpu.A.Read() + src.Read() + carry_flag;
@@ -526,7 +526,7 @@ namespace dmg
         return 4;
     }
 
-    uint32_t dmg::ControlUnit::ADC(Address address)
+    uint32_t ControlUnit::ADC(Address address)
     {
         uint8_t carry_flag = m_cpu.F.ReadFlagC();
         uint8_t address_value = m_cpu.ReadMemory(address.m_address);
@@ -542,7 +542,7 @@ namespace dmg
         return 8;
     }
 
-    uint32_t dmg::ControlUnit::ADC(uint8_t d8)
+    uint32_t ControlUnit::ADC(uint8_t d8)
     {
         uint8_t carry_flag = m_cpu.F.ReadFlagC();
         uint16_t result = m_cpu.A.Read() + d8 + carry_flag;
@@ -557,7 +557,7 @@ namespace dmg
         return 8;
     }
 
-    uint32_t dmg::ControlUnit::SUB(AByteRegister& a)
+    uint32_t ControlUnit::SUB(AByteRegister& a)
     {
         int16_t result = static_cast<int16_t>(m_cpu.A.Read() - a.Read());
 
@@ -571,7 +571,7 @@ namespace dmg
         return 4;
     }
 
-    uint32_t dmg::ControlUnit::SUB(Address address)
+    uint32_t ControlUnit::SUB(Address address)
     {
         uint8_t memory_value = m_cpu.ReadMemory(address.m_address);
         int16_t result = static_cast<int16_t>(m_cpu.A.Read() - memory_value);
@@ -586,7 +586,7 @@ namespace dmg
         return 8;
     }
 
-    uint32_t dmg::ControlUnit::SUB(uint8_t d8)
+    uint32_t ControlUnit::SUB(uint8_t d8)
     {
         int16_t result = static_cast<int16_t>(m_cpu.A.Read() - d8);
 
@@ -600,7 +600,7 @@ namespace dmg
         return 8;
     }
 
-    uint32_t dmg::ControlUnit::SBC(AByteRegister& reg)
+    uint32_t ControlUnit::SBC(AByteRegister& reg)
     {
         uint8_t a = m_cpu.A.Read();
         uint8_t value = reg.Read();
@@ -619,7 +619,7 @@ namespace dmg
         return 4;
     }
 
-    uint32_t dmg::ControlUnit::SBC(Address address)
+    uint32_t ControlUnit::SBC(Address address)
     {
         uint8_t a = m_cpu.A.Read();
         uint8_t value = m_cpu.ReadMemory(address.m_address);
@@ -638,7 +638,7 @@ namespace dmg
         return 8;
     }
 
-    uint32_t dmg::ControlUnit::SBC(uint8_t d8)
+    uint32_t ControlUnit::SBC(uint8_t d8)
     {
         uint8_t a = m_cpu.A.Read();
         uint8_t carry_flag = m_cpu.F.ReadFlagC();
@@ -656,7 +656,7 @@ namespace dmg
         return 8;
     }
 
-    uint32_t dmg::ControlUnit::AND(AByteRegister& a)
+    uint32_t ControlUnit::AND(AByteRegister& a)
     {
         uint8_t result = m_cpu.A.Read() & a.Read();
 
@@ -670,7 +670,7 @@ namespace dmg
         return 4;
     }
 
-    uint32_t dmg::ControlUnit::AND(Address address)
+    uint32_t ControlUnit::AND(Address address)
     {
         uint8_t address_value = m_cpu.ReadMemory(address.m_address);
         uint8_t result = m_cpu.A.Read() & address_value;
@@ -685,7 +685,7 @@ namespace dmg
         return 8;
     }
 
-    uint32_t dmg::ControlUnit::AND(uint8_t d8)
+    uint32_t ControlUnit::AND(uint8_t d8)
     {
         uint8_t result = m_cpu.A.Read() & d8;
 
@@ -699,9 +699,9 @@ namespace dmg
         return 8;
     }
 
-    uint32_t dmg::ControlUnit::OR(const AByteRegister& a)
+    uint32_t ControlUnit::OR(const AByteRegister& a)
     {
-        uint8_t result = m_cpu.A.Read() | a.Read();
+        const uint8_t result = m_cpu.A.Read() | a.Read();
 
         m_cpu.F.SetFlagZ(result == 0);
         m_cpu.F.SetFlagN(false);
@@ -713,7 +713,7 @@ namespace dmg
         return 4;
     }
 
-    uint32_t dmg::ControlUnit::OR(Address address)
+    uint32_t ControlUnit::OR(Address address)
     {
         uint8_t address_value = m_cpu.ReadMemory(address.m_address);
         uint8_t result = m_cpu.A.Read() | address_value;
@@ -728,7 +728,7 @@ namespace dmg
         return 8;
     }
 
-    uint32_t dmg::ControlUnit::OR(uint8_t d8)
+    uint32_t ControlUnit::OR(uint8_t d8)
     {
         uint8_t result = m_cpu.A.Read() | d8;
 
@@ -742,7 +742,7 @@ namespace dmg
         return 8;
     }
 
-    uint32_t dmg::ControlUnit::XOR(const AByteRegister& reg)
+    uint32_t ControlUnit::XOR(const AByteRegister& reg)
     {
         uint8_t result = m_cpu.A.Read() ^ reg.Read();
 
@@ -756,7 +756,7 @@ namespace dmg
         return 4;
     }
 
-    uint32_t dmg::ControlUnit::XOR(Address address)
+    uint32_t ControlUnit::XOR(Address address)
     {
         uint8_t result = m_cpu.A.Read() ^ m_cpu.ReadMemory(address.m_address);
 
@@ -770,7 +770,7 @@ namespace dmg
         return 8;
     }
 
-    uint32_t dmg::ControlUnit::XOR(uint8_t d8)
+    uint32_t ControlUnit::XOR(uint8_t d8)
     {
         uint8_t result = m_cpu.A.Read() ^ d8;
 
@@ -784,7 +784,7 @@ namespace dmg
         return 8;
     }
 
-    uint32_t dmg::ControlUnit::CP(const AByteRegister& reg)
+    uint32_t ControlUnit::CP(const AByteRegister& reg)
     {
         uint8_t a_value = m_cpu.A.Read();
         uint8_t reg_value = reg.Read();
@@ -797,7 +797,7 @@ namespace dmg
         return 4;
     }
 
-    uint32_t dmg::ControlUnit::CP(Address address)
+    uint32_t ControlUnit::CP(Address address)
     {
         const uint8_t a_value = m_cpu.A.Read();
         const uint8_t reg_value = m_cpu.ReadMemory(address.m_address);
@@ -810,7 +810,7 @@ namespace dmg
         return 8;
     }
 
-    uint32_t dmg::ControlUnit::CP(uint8_t d8)
+    uint32_t ControlUnit::CP(uint8_t d8)
     {
         uint8_t a_value = m_cpu.A.Read();
 
@@ -822,14 +822,14 @@ namespace dmg
         return 8;
     }
 
-    uint32_t dmg::ControlUnit::INC(ATwoByteRegister& reg)
+    uint32_t ControlUnit::INC(ATwoByteRegister& reg)
     {
         ++reg;
 
         return 8;
     }
 
-    uint32_t dmg::ControlUnit::INC(AByteRegister& reg)
+    uint32_t ControlUnit::INC(AByteRegister& reg)
     {
         uint8_t result = reg.Read() + 1;
 
@@ -843,7 +843,7 @@ namespace dmg
         return 4;
     }
 
-    uint32_t dmg::ControlUnit::INC(Address address)
+    uint32_t ControlUnit::INC(Address address)
     {
         uint8_t value = m_cpu.ReadMemory(address.m_address);
         uint8_t result = value + 1;
@@ -858,7 +858,7 @@ namespace dmg
         return 12;
     }
 
-    uint32_t dmg::ControlUnit::DEC(ATwoByteRegister& reg)
+    uint32_t ControlUnit::DEC(ATwoByteRegister& reg)
     {
         uint16_t result = reg.ReadWord() - 1;
         reg.WriteWord(result);
@@ -866,7 +866,7 @@ namespace dmg
         return 8;
     }
 
-    uint32_t dmg::ControlUnit::DEC(AByteRegister& reg)
+    uint32_t ControlUnit::DEC(AByteRegister& reg)
     {
         uint8_t value = reg.Read();
         uint8_t result = value - 1;
@@ -881,7 +881,7 @@ namespace dmg
         return 4;
     }
 
-    uint32_t dmg::ControlUnit::DEC(Address address)
+    uint32_t ControlUnit::DEC(Address address)
     {
         uint8_t value = m_cpu.ReadMemory(address.m_address);
         uint8_t result = value - 1;
@@ -895,7 +895,7 @@ namespace dmg
         return 12;
     }
 
-    uint32_t dmg::ControlUnit::CALL_NZ()
+    uint32_t ControlUnit::CALL_NZ()
     {
         uint16_t a16 = ReadA16();
         if (m_cpu.F.ReadFlagZ() == 0)
@@ -910,7 +910,7 @@ namespace dmg
         return 12;
     }
 
-    uint32_t dmg::ControlUnit::CALL_NC()
+    uint32_t ControlUnit::CALL_NC()
     {
         uint16_t a16 = ReadA16();
         if (m_cpu.F.ReadFlagC() == 0)
@@ -925,7 +925,7 @@ namespace dmg
         return 12;
     }
 
-    uint32_t dmg::ControlUnit::CALL_Z()
+    uint32_t ControlUnit::CALL_Z()
     {
         uint16_t a16 = ReadA16();
         if (m_cpu.F.ReadFlagZ() == 1)
@@ -940,7 +940,7 @@ namespace dmg
         return 12;
     }
 
-    uint32_t dmg::ControlUnit::CALL_C()
+    uint32_t ControlUnit::CALL_C()
     {
         uint16_t a16 = ReadA16();
         if (m_cpu.F.ReadFlagC() == 1)
@@ -955,7 +955,7 @@ namespace dmg
         return 12;
     }
 
-    uint32_t dmg::ControlUnit::CALL()
+    uint32_t ControlUnit::CALL()
     {
         uint16_t a16 = ReadA16();
 
@@ -966,7 +966,7 @@ namespace dmg
         return 24;
     }
 
-    uint32_t dmg::ControlUnit::RET_NZ()
+    uint32_t ControlUnit::RET_NZ()
     {
         if (m_cpu.F.ReadFlagZ() == 0)
         {
@@ -981,7 +981,7 @@ namespace dmg
         return 8;
     }
 
-    uint32_t dmg::ControlUnit::RET_NC()
+    uint32_t ControlUnit::RET_NC()
     {
         if (m_cpu.F.ReadFlagC() == 0)
         {
@@ -996,7 +996,7 @@ namespace dmg
         return 8;
     }
 
-    uint32_t dmg::ControlUnit::RET_Z()
+    uint32_t ControlUnit::RET_Z()
     {
         if (m_cpu.F.ReadFlagZ() == 1)
         {
@@ -1011,7 +1011,7 @@ namespace dmg
         return 8;
     }
 
-    uint32_t dmg::ControlUnit::RET_C()
+    uint32_t ControlUnit::RET_C()
     {
         if (m_cpu.F.ReadFlagC() == 1)
         {
@@ -1026,7 +1026,7 @@ namespace dmg
         return 8;
     }
 
-    uint32_t dmg::ControlUnit::RET()
+    uint32_t ControlUnit::RET()
     {
         const uint8_t low = m_cpu.ReadMemory(m_cpu.SP++);
         const uint8_t high = m_cpu.ReadMemory(m_cpu.SP++);
@@ -1036,7 +1036,7 @@ namespace dmg
         return 16;
     }
 
-    uint32_t dmg::ControlUnit::RETI()
+    uint32_t ControlUnit::RETI()
     {
         m_cpu.IME = true;
 
@@ -1048,7 +1048,7 @@ namespace dmg
         return 16;
     }
 
-    uint32_t dmg::ControlUnit::POP(ATwoByteRegister& reg)
+    uint32_t ControlUnit::POP(ATwoByteRegister& reg)
     {
         reg.WriteLow(m_cpu.ReadMemory(m_cpu.SP++));
         reg.WriteHigh(m_cpu.ReadMemory(m_cpu.SP++));
@@ -1056,7 +1056,7 @@ namespace dmg
         return 12;
     }
 
-    uint32_t dmg::ControlUnit::PUSH(const ATwoByteRegister& reg)
+    uint32_t ControlUnit::PUSH(const ATwoByteRegister& reg)
     {
         m_cpu.WriteMemory(--m_cpu.SP, reg.ReadHigh());
         m_cpu.WriteMemory(--m_cpu.SP, reg.ReadLow());
@@ -1064,31 +1064,31 @@ namespace dmg
         return 16;
     }
 
-    uint8_t dmg::ControlUnit::ReadA8()
+    uint8_t ControlUnit::ReadA8()
     {
         return m_cpu.Fetch();
     }
 
-    uint16_t dmg::ControlUnit::ReadD16()
+    uint16_t ControlUnit::ReadD16()
     {
         uint8_t lsb = m_cpu.Fetch();
         uint8_t msb = m_cpu.Fetch();
         return (msb << 8) | lsb;
     }
 
-    int8_t dmg::ControlUnit::ReadS8()
+    int8_t ControlUnit::ReadS8()
     {
         return static_cast<int8_t>(m_cpu.Fetch());
     }
 
-    uint16_t dmg::ControlUnit::ReadA16()
+    uint16_t ControlUnit::ReadA16()
     {
         uint8_t lsb = m_cpu.Fetch();
         uint8_t msb = m_cpu.Fetch();
         return static_cast<uint16_t>(msb << 8 | lsb);
     }
 
-    uint8_t dmg::ControlUnit::ReadD8()
+    uint8_t ControlUnit::ReadD8()
     {
         return m_cpu.Fetch();
     }

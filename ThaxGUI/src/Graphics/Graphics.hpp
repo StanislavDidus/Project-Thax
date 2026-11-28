@@ -8,9 +8,10 @@
 
 namespace dmg
 {
+    constexpr auto TITLE = "Modest Emulator [gb]";
+
     constexpr unsigned int WINDOW_WIDTH = 1080;
     constexpr unsigned int WINDOW_HEIGHT = 720;
-    constexpr const char* TITLE = "Game Boy Emulator";
 
     inline void error_callback(int error, const char* description)
     {

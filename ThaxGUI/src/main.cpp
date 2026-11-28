@@ -110,6 +110,16 @@ int main()
         dmg::DrawControlWindow(dmg, imgui_context, current_config);
         ImGui::ShowDemoWindow();
 
+        std::stringstream ss;
+        ss << dmg::TITLE;
+        std::string game_name = dmg.GetGameName();
+        if (!game_name.empty())
+        {
+            ss << " - ";
+            ss << dmg.GetGameName();
+        }
+        glfwSetWindowTitle(graphics_context.window, ss.str().c_str());
+
         dmg::EndImGuiFrame();
 
         if (ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_ViewportsEnable)

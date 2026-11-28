@@ -3,11 +3,8 @@
 #include <array>
 #include <cstdint>
 #include <filesystem>
-#include <fstream>
 
-#include "DMG/Utils/Log.hpp"
 #include "../InternalGlobals.hpp"
-#include "Utils/Byte.hpp"
 
 namespace dmg
 {
@@ -32,6 +29,7 @@ namespace dmg
         [[nodiscard]] uint8_t ReadRAM(uint16_t address) const;
         void WriteRAM(uint16_t address, uint8_t value);
 
+        [[nodiscard]] const std::string& GetGameName() const;
     private:
         void CreateMBC();
 

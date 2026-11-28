@@ -4,6 +4,7 @@
 #include "Info.hpp"
 #include "Input.hpp"
 
+#include <string>
 #include <memory>
 
 namespace std::filesystem
@@ -72,7 +73,9 @@ namespace dmg
         [[nodiscard]] globals::TILEMAP_BUFFER GetBGTilemapBuffer() const;
         [[nodiscard]] globals::TILEMAP_BUFFER GetWindowTilemapBuffer() const;
 
-        void SetRegisters(const CPUInfo& register_info);
+        [[nodiscard]] std::string GetGameName() const;
+
+        void SetRegisters(const CPUInfo& register_info) const;
         [[nodiscard]] DMGInfo GetDMGInfo() const;
 
         void ClearMemory();

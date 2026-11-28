@@ -45,7 +45,7 @@ uint32_t dmg::CPU::Step()
         WriteLog();
     }
 
-    uint8_t opcode = 0;
+    uint8_t opcode;
 
     if (halt_bug)
     {
@@ -181,7 +181,7 @@ dmg::CPUInfo dmg::CPU::GetCPUInfo() const
 
 uint8_t dmg::CPU::Fetch()
 {
-    return m_bus.Read(PC++);
+    return ReadMemory(PC++);
 }
 
 uint8_t dmg::CPU::ReadMemory(uint16_t address) const
