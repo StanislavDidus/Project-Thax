@@ -22,15 +22,15 @@ namespace dmg
             if (value == 0x0A) m_ram_enabled = true;
             else if (value == 0x0) m_ram_enabled = false;
         }
-        else if (globals::MBC1_ROM_BANK_NUMBER.Contains(address))
+        else if (globals::MBC5_8_ROM_BANK_NUMBER.Contains(address))
         {
             m_bank1 = value;
         }
-        else if (globals::MBC1_RAM_BANK_NUMBER.Contains(address))
+        else if (globals::MBC5_9_ROM_BANK_NUMBER.Contains(address))
         {
             m_bank2 = value & 0x1;
         }
-        else if (globals::MBC1_BANKING_MODE_SELECT.Contains(address))
+        else if (globals::MBC5_RAM_BANK_NUMBER.Contains(address))
         {
             m_ram_bank = value & 0xF;
         }

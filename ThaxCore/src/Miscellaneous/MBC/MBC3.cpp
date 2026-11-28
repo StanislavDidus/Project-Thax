@@ -78,7 +78,18 @@ namespace dmg
                 rtc.dl = value;
                 break;
             case 0xC:
-                rtc.dh = value;
+                {
+                    const uint8_t old = rtc.dh;
+                    rtc.dh = value;
+                    if (!GetBit(old, 6) && GetBit(rtc.dh, 6))
+                    {
+                        Halt();
+                    }
+                    if (GetBit(old, 6) && !GetBit(rtc.dh, 6))
+                    {
+                        UnHault();
+                    }
+                }
                 break;
             default: ;
             }
@@ -115,7 +126,7 @@ namespace dmg
 
     RTC MBC3::GetNowRTC() const
     {
-        RTC rtc {};
+        RTC rtc;
 
         auto now = std::chrono::system_clock::now();
         auto today = floor<std::chrono::days>(now);

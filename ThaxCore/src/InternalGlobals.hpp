@@ -159,6 +159,10 @@ namespace dmg::globals
     inline constexpr int MBC2_RAM_SIZE = 512;
     inline constexpr Region MBC2_RAM_ENABLE {0x0000, 0x4000};
 
+    inline constexpr Region MBC5_8_ROM_BANK_NUMBER {0x2000, 0x1000};
+    inline constexpr Region MBC5_9_ROM_BANK_NUMBER {0x3000, 0x1000};
+    inline constexpr Region MBC5_RAM_BANK_NUMBER {0x4000, 0x2000};
+
     // -------------------- MEMORY AND REGIONS ------------------------ //
 
     inline constexpr uint8_t GARBAGE = 0xFF;
