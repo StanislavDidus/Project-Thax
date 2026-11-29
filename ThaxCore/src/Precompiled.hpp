@@ -24,6 +24,7 @@
 #include <type_traits>
 #include <optional>
 #include <variant>
+#include <cassert>
 
 #include "DMG/ExternalGlobals.hpp"
 #include "InternalGlobals.hpp"

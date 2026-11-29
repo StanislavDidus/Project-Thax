@@ -19,10 +19,7 @@ namespace dmg
         virtual void Clear() = 0;
         [[nodiscard]] virtual uint8_t Read(uint16_t address) const = 0;
         virtual void Write(uint16_t address, uint8_t value) = 0;
-        virtual const std::vector<uint16_t>& GetDirtyAddresses() const { return dirty_addresses; }
-
-    protected:
-        void AddDirtyAddress(const uint16_t address) { dirty_addresses.emplace_back(address); }
+        virtual void Idle() = 0;
     private:
         std::vector<uint16_t> dirty_addresses {};
     };

@@ -55,7 +55,7 @@ namespace dmg
             {
                 std::cout << std::hex << std::uppercase
                            << "Memory[0x" << address << "] mismatch: expected 0x"
-                           << +value << ", got 0x" << +value
+                           << +dmg.ReadMemory(address) << ", got 0x" << +value
                            << std::dec << "\n";
                 all_ok = false;
             }
@@ -113,7 +113,6 @@ int main(int argc, char* argv[])
         return -1;
     }
 
-    Log::Init();
     DMG dmg{dmg::DMG::InitState::TEST};
 
     int finished_opcode_tests = 0;

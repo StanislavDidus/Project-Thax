@@ -19,7 +19,8 @@ namespace dmg
     {
         if (globals::MBC1_RAM_ENABLE.Contains(address))
         {
-            m_ram_enabled = (value & 0xF) == 0xA;
+            if (GetRAMSize() != 0_b)
+                m_ram_enabled = (value & 0xF) == 0xA;
         }
         else if (globals::MBC1_ROM_BANK_NUMBER.Contains(address))
         {

@@ -17,6 +17,7 @@ namespace dmg
         std::vector<std::unique_ptr<ROMEntry>> children;
         bool is_directory = false;
         bool closed_directory = false;
+        bool is_favorite = false;
     };
 
     struct Config
@@ -67,22 +68,6 @@ namespace dmg
         ScanDirectory(path, root);
 
         return std::move(root_entry);
-    }
-
-    inline std::string LoadString(std::ifstream& f)
-    {
-        uint32_t n = 0;
-        f.read(reinterpret_cast<char*>(&n), sizeof(n));
-        std::string s(n, '\0');
-        f.read(s.data(), n);
-        return s;
-    }
-
-    inline void SaveString(std::ofstream& f, const std::string& s)
-    {
-        const auto n = static_cast<uint32_t>(s.size());
-        f.write(reinterpret_cast<const char*>(&n), sizeof(n));
-        f.write(s.data(), n);
     }
 
     inline std::optional<Config> LoadConfig()

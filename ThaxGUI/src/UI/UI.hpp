@@ -640,308 +640,293 @@ namespace dmg
 	    }
     }
 
-    	inline void DrawMemoryWindow(const DMG& dmg, const DMGInfo& register_info, ImGuiContext& imgui_context)
+    inline void DrawMemoryWindow(const DMG& dmg, const DMGInfo& register_info, ImGuiContext& imgui_context)
+    {
+	    if (imgui_context.show_memory_layout)
 	    {
-	    	if (imgui_context.show_memory_layout)
+	    	static MemoryEditor mem_edit;
+	    	mem_edit.OptShowAscii = false;
+	    	static std::array<uint8_t, 65'536> memory {0};
+
+	    	mem_edit.HighlightMin = register_info.PC;
+	    	mem_edit.HighlightMax = register_info.PC + 1;
+	    	mem_edit.HighlightColor = IM_COL32(0, 255, 0, 255);
+
+	    	for (int i = 0; i < 65'536; ++i)
 	    	{
-	    		static MemoryEditor mem_edit;
-	    		mem_edit.OptShowAscii = false;
-	    		static std::array<uint8_t, 65'536> memory {0};
+	    		memory[i] = dmg.ReadMemory(i);
+	    	}
+	    	mem_edit.DrawWindow("Memory", imgui_context.show_memory_layout, memory.data(), memory.size());
+	    }
+    }
 
-	    		mem_edit.HighlightMin = register_info.PC;
-	    		mem_edit.HighlightMax = register_info.PC + 1;
-	    		mem_edit.HighlightColor = IM_COL32(0, 255, 0, 255);
+    inline void PrintEntry(DMG& dmg, const Config& config, ROMEntry* entry, ROMEntry** selected_rom_entry)
+    {
+	    static int selected = 0;
+	    static int i = 0;
+	    if (!entry) return;
 
-	    		for (int i = 0; i < 65'536; ++i)
+	    char label[128];
+
+	    if (entry->is_directory && !entry->closed_directory)
+	    	sprintf(label, ICON_FA_FOLDER_OPEN " %s", entry->name.c_str());
+	    else if (entry->is_directory && entry->closed_directory)
+	    	sprintf(label, ICON_FA_FOLDER " %s", entry->name.c_str());
+	    else
+	    	sprintf(label, ICON_FA_GAMEPAD " %s", entry->name.c_str());
+
+
+    	if (entry->is_favorite)
+    	{
+    		return;
+    	}
+
+    	ImGui::PushID(i);
+
+	    if (ImGui::Selectable(label, selected == i, ImGuiSelectableFlags_SelectOnNav | ImGuiSelectableFlags_AllowDoubleClick))
+	    {
+	    	selected = i;
+	    	*selected_rom_entry = entry;
+
+	    	if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+	    	{
+	    		if (entry->is_directory)
 	    		{
-	    			memory[i] = dmg.ReadMemory(i);
+	    			entry->closed_directory = !entry->closed_directory;
 	    		}
-	    		mem_edit.DrawWindow("Memory", imgui_context.show_memory_layout, memory.data(), memory.size());
+	    		else if (!entry->is_directory)
+	    		{
+	    			dmg.LoadROM(entry->path);
+	    			if (config.bootrom_load_option == 1) dmg.LoadBootrom(config.bootrom_file);
+	    			dmg.SetState(DMG::PlayState::PLAY);
+	    			//context.selected_rom = entry->path;
+	    		}
 	    	}
 	    }
 
-    	inline void PrintEntry(DMG& dmg, const Config& config, ROMEntry* entry, ROMEntry** selected_rom_entry)
+    	if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Right))
+    	{
+    		if (!entry->is_directory)
+    		{
+    			entry->is_favorite = true;
+    		}
+    	}
+
+	    ImGui::PopID();
+	    ++i;
+
+	    if (entry->is_directory && !entry->closed_directory)
 	    {
-	    	static int selected = 0;
-	    	static int i = 0;
-	    	if (!entry) return;
+	    	ImGui::Indent();
+	    	for (const auto& child : entry->children)
+	    	{
+	    		PrintEntry(dmg, config, child.get(), selected_rom_entry);
+	    	}
+	    	ImGui::Unindent();
+	    }
+    }
+	inline void PrintEntryFavourite(DMG& dmg, const Config& config, ROMEntry* entry, ROMEntry** selected_rom_entry)
+    {
+	    static int selected = 0;
+	    static int i = 0;
+	    if (!entry) return;
+    	if (!entry->is_favorite && !entry->is_directory) return;
 
-	    	char label[128];
+    	if (!entry->is_directory)
+    	{
+    		char label[128];
+    		sprintf(label, ICON_FA_GAMEPAD " %s", entry->name.c_str());
 
-	    	if (entry->is_directory && !entry->closed_directory)
-	    		sprintf(label, ICON_FA_FOLDER_OPEN " %s", entry->name.c_str());
-	    	else if (entry->is_directory && entry->closed_directory)
-	    		sprintf(label, ICON_FA_FOLDER " %s", entry->name.c_str());
+    		ImGui::PushID(i);
+
+    		ImGui::Text(ICON_FA_STAR_O);
+    		ImGui::SameLine();
+    		ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 10.0f);
+
+    		if (ImGui::Selectable(label, selected == i, ImGuiSelectableFlags_SelectOnNav | ImGuiSelectableFlags_AllowDoubleClick))
+    		{
+    			selected = i;
+    			*selected_rom_entry = entry;
+
+    			if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+    			{
+    				dmg.LoadROM(entry->path);
+    				if (config.bootrom_load_option == 1) dmg.LoadBootrom(config.bootrom_file);
+    				dmg.SetState(DMG::PlayState::PLAY);
+    			}
+    		}
+
+    		if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Right))
+    		{
+    			if (!entry->is_directory)
+    			{
+    				entry->is_favorite = false;
+    			}
+    		}
+
+    		ImGui::PopID();
+    		++i;
+    	}
+
+	    if (entry->is_directory && !entry->closed_directory)
+	    {
+	    	for (const auto& child : entry->children)
+	    	{
+	    		PrintEntryFavourite(dmg, config, child.get(), selected_rom_entry);
+	    	}
+	    }
+    }
+
+    inline void DrawLibrary(ImGuiContext& imgui_context, const Config& config, DMG& dmg, GLuint viewport_texture)
+    {
+	    if (ImGui::Begin("Library"))
+	    {
+	    	if (dmg.GetState() == DMG::PlayState::IDLE)
+	    	{
+	    		static ROMEntry* selected_rom_entry = nullptr;
+	    		if (imgui_context.root_entry != nullptr)
+	    		{
+	    			for ( const auto& child : imgui_context.root_entry->children )
+	    			{
+	    				PrintEntryFavourite(dmg, config, child.get(), &selected_rom_entry);
+	    			}
+	    			for ( const auto& child : imgui_context.root_entry->children )
+	    			{
+	    				PrintEntry(dmg, config, child.get(), &selected_rom_entry);
+	    			}
+	    		}
+	    	}
 	    	else
-	    		sprintf(label, ICON_FA_GAMEPAD " %s", entry->name.c_str());
-
-	    	//bool is_loaded = context.selected_rom == entry->path;
-	    	//if (is_loaded)
-	    	//ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.0f, 0.7f, 0.0f, 1.0f));
-	    	ImGui::PushID(i);
-	    	if (ImGui::Selectable(label, selected == i, ImGuiSelectableFlags_SelectOnNav | ImGuiSelectableFlags_AllowDoubleClick))
 	    	{
-	    		selected = i;
-	    		*selected_rom_entry = entry;
-
-	    		if (ImGui::IsMouseDoubleClicked(0))
-	    		{
-	    			if (entry->is_directory)
-	    			{
-	    				entry->closed_directory = !entry->closed_directory;
-	    			}
-	    			else if (!entry->is_directory)
-	    			{
-	    				dmg.LoadROM(entry->path);
-	    				if (config.bootrom_load_option == 1) dmg.LoadBootrom(config.bootrom_file);
-	    				dmg.SetState(DMG::PlayState::PLAY);
-	    				//context.selected_rom = entry->path;
-	    			}
-	    		}
-	    	}
-
-	    	ImGui::PopID();
-	    	++i;
-
-	    	if (entry->is_directory && !entry->closed_directory)
-	    	{
-	    		ImGui::Indent();
-	    		for (const auto& child : entry->children)
-	    		{
-	    			PrintEntry(dmg, config, child.get(), selected_rom_entry);
-	    		}
-	    		ImGui::Unindent();
+        		DrawImage(viewport_texture, globals::LCD_WIDTH, globals::LCD_HEIGHT);
 	    	}
 	    }
+	    ImGui::End();
+    }
 
-    	/*
-		inline void DrawMain(DMG& dmg, ImGuiContext& imgui_context, Config& config)
-		{
-			static bool show_settings = false;
-			if (ImGui::Begin("Main", nullptr, ImGuiWindowFlags_MenuBar))
-			{
-				if (ImGui::BeginMenuBar())
-				{
-					if (ImGui::BeginMenu("Menu"))
-					{
-						ImGui::MenuItem("Settings", nullptr, &show_settings);
-						ImGui::EndMenu();
-					}
-					ImGui::EndMenuBar();
-				}
+    inline void DrawMain2(ImGuiContext& imgui_context, DMG& dmg, Config& config)
+    {
+	    static bool show_settings = false;
+	    static bool show_roms = false;
+	    static bool show_themes = false;
 
-				static ROMEntry* selected_rom_entry = nullptr;
-				{
-					ImGui::SetNextWindowSize({ImGui::GetWindowSize().x * 0.5f, 0.0f}, ImGuiCond_Once);
-					ImGui::BeginChild("Library", {0,0}, ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX);
-
-					// Get root entry
-					if (imgui_context.root_entry != nullptr)
-					{
-						for ( const auto& child : imgui_context.root_entry->children )
-						{
-							PrintEntry(dmg, child.get(), &selected_rom_entry);
-						}
-					}
-					ImGui::EndChild();
-
-					ImGui::SameLine();
-
-					ImGui::BeginGroup();
-					ImGui::BeginChild("File Description", ImVec2(0, -ImGui::GetFrameHeightWithSpacing())); // Leave room for 1 line below us
-					if (selected_rom_entry)
-					{
-						std::string file_type;
-						if (selected_rom_entry->is_directory) file_type = "Folder";
-						else if (!selected_rom_entry->is_directory) file_type = "File";
-						ImGui::Text("%s", file_type.c_str());
-						ImGui::Separator();
-						ImGui::SetCursorPosX(ImGui::GetWindowSize().x * 0.5f - ImGui::CalcTextSize(selected_rom_entry->name.c_str()).x * 0.5f);
-						ImGui::Text(selected_rom_entry->name.c_str());
-						//ImGui::Image();
-						//ImDrawList* draw_list = ImGui::GetWindowDrawList();
-						//ImVec2 p = ImGui::GetCursorPos();
-						//draw_list->AddRect(p, ImVec2{p.x + 100.0f, p.y + 100.0f}, IM_COL32(255,0,0,255));
-					}
-					ImGui::EndChild();
-					ImGui::EndGroup();
-				}
-				ImGui::SameLine();
-			}
-			ImGui::End();
-
-			if (show_settings)
-			{
-				if (ImGui::Begin("Settings", &show_settings))
-				{
-					ImGui::SeparatorText("Select a path to your preferred rom folder");
-					DrawTextInputField("1", "Select rom folder", {},
-						"Select rom folder", config.rom_folder, ImGuiFileBrowserFlags_SelectDirectory);
-
-					if (ImGui::Button("Search for ROMs"))
-					{
-						imgui_context.root_entry = std::move(SearchROMs(config.rom_folder));
-					}
-
-					ImGui::SeparatorText("Load bootrom");
-					static const char* items[] = {"Initialize without a bootrom", "Specify path to bootrom"};
-					int& current_item = config.bootrom_load_option;
-					ImGui::Combo("##combo", &current_item, items, IM_ARRAYSIZE(items));
-
-					if (current_item == 1)
-					{
-						DrawTextInputField("2", "Select bootrom", {".gb"},
-							"Select bootrom", config.bootrom_file, 0);
-					}
-				}
-				ImGui::End();
-
-			}
-		}
-		*/
-
-    	inline void DrawLibrary(ImGuiContext& imgui_context, const Config& config, DMG& dmg, GLuint viewport_texture)
+	    if (ImGui::BeginMainMenuBar())
 	    {
-	    	if (ImGui::Begin("Library"))
+	    	if (ImGui::BeginMenu("System"))
 	    	{
-	    		if (dmg.GetState() == DMG::PlayState::IDLE)
+	    		if (dmg.GetState() == DMG::PlayState::PLAY)
 	    		{
-	    			static ROMEntry* selected_rom_entry = nullptr;
-	    			if (imgui_context.root_entry != nullptr)
-	    				for ( const auto& child : imgui_context.root_entry->children )
-	    					PrintEntry(dmg, config, child.get(), &selected_rom_entry);
+	    			if (ImGui::Button("Pause"))
+	    			{
+	    				dmg.SetState(DMG::PlayState::PAUSE);
+	    			}
+	    		}
+	    		else if (dmg.GetState() == DMG::PlayState::PAUSE)
+	    		{
+	    			if (ImGui::Button("Resume"))
+	    			{
+	    				dmg.SetState(DMG::PlayState::PLAY);
+	    			}
 	    		}
 	    		else
 	    		{
-        			DrawImage(viewport_texture, globals::LCD_WIDTH, globals::LCD_HEIGHT);
+	    			ImGui::BeginDisabled(); ImGui::Button("Pause"); ImGui::EndDisabled();
+	    		}
+
+	    		DoIfEnabled(dmg.GetState() == DMG::PlayState::IDLE, [&dmg]
+				{
+					if (ImGui::Button("Reset"))
+						dmg.SetState(DMG::PlayState::IDLE);
+				});
+
+	    		if (ImGui::Button("Exit"))
+	    		{
+	    			std::exit(0);
+	    		}
+	    		ImGui::EndMenu();
+	    	}
+	    	if (ImGui::BeginMenu("Settings"))
+	    	{
+	    		if (ImGui::MenuItem("Roms", nullptr, &show_settings)) show_roms = true;
+	    		if (ImGui::MenuItem("Themes", nullptr, &show_settings)) show_themes = true;
+	    		ImGui::EndMenu();
+	    	}
+	    	if (ImGui::BeginMenu("Debug"))
+	    	{
+	    		ImGui::MenuItem("VRAM Viewer", nullptr, &imgui_context.show_vram_viewer);
+	    		ImGui::MenuItem("Memory Layout", nullptr, &imgui_context.show_memory_layout);
+	    		ImGui::MenuItem("Register Info", nullptr, &imgui_context.show_register_info);
+	    		ImGui::MenuItem("Control Menu", nullptr, &imgui_context.show_control_menu);
+	    		ImGui::MenuItem("Logs", nullptr, &imgui_context.show_logs);
+	    		ImGui::EndMenu();
+	    	}
+	    	if (ImGui::BeginMenu("Help"))
+	    	{
+	    		ImGui::TextLinkOpenURL("GitHub Page", "https://github.com/StanislavDidus/Project-Thax");
+	    		//if (ImGui::Button("GitHub Page"))
+	    		//{
+	    		//}
+	    		ImGui::EndMenu();
+	    	}
+	    	ImGui::EndMainMenuBar();
+	    }
+	    ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport());
+
+	    if (show_settings)
+	    {
+	    	if (ImGui::Begin("Settings", &show_settings))
+	    	{
+	    		if (ImGui::BeginTabBar("##TabBar"))
+	    		{
+	    			ImGuiTabItemFlags_ flags = show_roms ? ImGuiTabItemFlags_SetSelected : static_cast<ImGuiTabItemFlags_>(0);
+	    			if (ImGui::BeginTabItem("Roms", nullptr, flags))
+	    			{
+	    				show_roms = false;
+	    				ImGui::SeparatorText("Select a path to your preferred rom folder");
+	    				DrawTextInputField("1", "Select rom folder", {},
+							"Select rom folder", config.rom_folder, ImGuiFileBrowserFlags_SelectDirectory);
+
+	    				if (ImGui::Button("Search for ROMs"))
+	    				{
+	    					imgui_context.root_entry = std::move(SearchROMs(config.rom_folder));
+	    				}
+
+	    				ImGui::SeparatorText("Load bootrom");
+	    				static const char* items[] = {"Initialize without a bootrom", "Specify path to bootrom"};
+	    				int& current_item = config.bootrom_load_option;
+	    				ImGui::Combo("##combo", &current_item, items, IM_ARRAYSIZE(items));
+
+	    				if (current_item == 1)
+	    				{
+	    					DrawTextInputField("2", "Select bootrom", {".gb"},
+								"Select bootrom", config.bootrom_file, 0);
+	    				}
+	    				ImGui::EndTabItem();
+	    			}
+
+	    			flags = show_themes ? ImGuiTabItemFlags_SetSelected : static_cast<ImGuiTabItemFlags_>(0);
+	    			if (ImGui::BeginTabItem("Themes", nullptr, flags))
+	    			{
+	    				show_themes = false;
+	    				static const char* themes[] = {"Light (Default)", "Visual Studio Code Like"};
+	    				int& current_theme = config.theme;
+	    				if (ImGui::Combo("Choose a theme", &current_theme, themes, IM_ARRAYSIZE(themes)))
+	    				{
+	    					if (current_theme == 0)
+	    					{
+	    						SetupImGuiStyleWhite();
+	    					}
+	    					if (current_theme == 1)
+	    					{
+	    						SetupImGuiStyleGrey();
+	    					}
+	    				}
+	    				ImGui::EndTabItem();
+	    			}
+	    			ImGui::EndTabBar();
 	    		}
 	    	}
 	    	ImGui::End();
 	    }
-
-    	inline void DrawMain2(ImGuiContext& imgui_context, DMG& dmg, Config& config)
-	    {
-	    	static bool show_settings = false;
-	    	static bool show_roms = false;
-	    	static bool show_themes = false;
-
-	    	if (ImGui::BeginMainMenuBar())
-	    	{
-	    		if (ImGui::BeginMenu("System"))
-	    		{
-	    			if (dmg.GetState() == DMG::PlayState::PLAY)
-	    			{
-	    				if (ImGui::Button("Pause"))
-	    				{
-	    					dmg.SetState(DMG::PlayState::PAUSE);
-	    				}
-	    			}
-	    			else if (dmg.GetState() == DMG::PlayState::PAUSE)
-	    			{
-	    				if (ImGui::Button("Resume"))
-	    				{
-	    					dmg.SetState(DMG::PlayState::PLAY);
-	    				}
-	    			}
-	    			else
-	    			{
-	    				ImGui::BeginDisabled(); ImGui::Button("Pause"); ImGui::EndDisabled();
-	    			}
-
-	    			DoIfEnabled(dmg.GetState() == DMG::PlayState::IDLE, [&dmg]
-					{
-						if (ImGui::Button("Reset"))
-							dmg.SetState(DMG::PlayState::IDLE);
-					});
-
-	    			if (ImGui::Button("Exit"))
-	    			{
-	    				std::exit(0);
-	    			}
-	    			ImGui::EndMenu();
-	    		}
-	    		if (ImGui::BeginMenu("Settings"))
-	    		{
-	    			if (ImGui::MenuItem("Roms", nullptr, &show_settings)) show_roms = true;
-	    			if (ImGui::MenuItem("Themes", nullptr, &show_settings)) show_themes = true;
-	    			ImGui::EndMenu();
-	    		}
-	    		if (ImGui::BeginMenu("Debug"))
-	    		{
-	    			ImGui::MenuItem("VRAM Viewer", nullptr, &imgui_context.show_vram_viewer);
-	    			ImGui::MenuItem("Memory Layout", nullptr, &imgui_context.show_memory_layout);
-	    			ImGui::MenuItem("Register Info", nullptr, &imgui_context.show_register_info);
-	    			ImGui::MenuItem("Control Menu", nullptr, &imgui_context.show_control_menu);
-	    			ImGui::MenuItem("Logs", nullptr, &imgui_context.show_logs);
-	    			ImGui::EndMenu();
-	    		}
-	    		if (ImGui::BeginMenu("Help"))
-	    		{
-	    			ImGui::TextLinkOpenURL("GitHub Page", "https://github.com/StanislavDidus/Project-Thax");
-	    			//if (ImGui::Button("GitHub Page"))
-	    			//{
-	    			//}
-	    			ImGui::EndMenu();
-	    		}
-	    		ImGui::EndMainMenuBar();
-	    	}
-	    	ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport());
-
-	    	if (show_settings)
-	    	{
-	    		if (ImGui::Begin("Settings", &show_settings))
-	    		{
-	    			if (ImGui::BeginTabBar("##TabBar"))
-	    			{
-	    				ImGuiTabItemFlags_ flags = show_roms ? ImGuiTabItemFlags_SetSelected : static_cast<ImGuiTabItemFlags_>(0);
-	    				if (ImGui::BeginTabItem("Roms", nullptr, flags))
-	    				{
-	    					show_roms = false;
-	    					ImGui::SeparatorText("Select a path to your preferred rom folder");
-	    					DrawTextInputField("1", "Select rom folder", {},
-								"Select rom folder", config.rom_folder, ImGuiFileBrowserFlags_SelectDirectory);
-
-	    					if (ImGui::Button("Search for ROMs"))
-	    					{
-	    						imgui_context.root_entry = std::move(SearchROMs(config.rom_folder));
-	    					}
-
-	    					ImGui::SeparatorText("Load bootrom");
-	    					static const char* items[] = {"Initialize without a bootrom", "Specify path to bootrom"};
-	    					int& current_item = config.bootrom_load_option;
-	    					ImGui::Combo("##combo", &current_item, items, IM_ARRAYSIZE(items));
-
-	    					if (current_item == 1)
-	    					{
-	    						DrawTextInputField("2", "Select bootrom", {".gb"},
-									"Select bootrom", config.bootrom_file, 0);
-	    					}
-	    					ImGui::EndTabItem();
-	    				}
-
-	    				flags = show_themes ? ImGuiTabItemFlags_SetSelected : static_cast<ImGuiTabItemFlags_>(0);
-	    				if (ImGui::BeginTabItem("Themes", nullptr, flags))
-	    				{
-	    					show_themes = false;
-	    					static const char* themes[] = {"Light (Default)", "Visual Studio Code Like"};
-	    					int& current_theme = config.theme;
-	    					if (ImGui::Combo("Choose a theme", &current_theme, themes, IM_ARRAYSIZE(themes)))
-	    					{
-	    						if (current_theme == 0)
-	    						{
-	    							SetupImGuiStyleWhite();
-	    						}
-	    						if (current_theme == 1)
-	    						{
-	    							SetupImGuiStyleGrey();
-	    						}
-	    					}
-	    					ImGui::EndTabItem();
-	    				}
-	    				ImGui::EndTabBar();
-	    			}
-	    		}
-	    		ImGui::End();
-	    	}
-	    }
+    }
 }

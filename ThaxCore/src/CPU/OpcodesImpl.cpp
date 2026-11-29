@@ -200,6 +200,7 @@ namespace dmg
         if (m_cpu.F.ReadFlagZ() == 0)
         {
             m_cpu.PC.JumpRelative(s8);
+            m_cpu.Idle();
             return 12;
         }
 
@@ -212,7 +213,7 @@ namespace dmg
         if (m_cpu.F.ReadFlagC() == 0)
         {
             m_cpu.PC.JumpRelative(s8);
-
+            m_cpu.Idle();
             return 12;
         }
 
@@ -222,6 +223,8 @@ namespace dmg
     uint32_t ControlUnit::JR()
     {
         m_cpu.PC.JumpRelative(ReadS8());
+
+        m_cpu.Idle();
 
         return 12;
     }
@@ -254,6 +257,8 @@ namespace dmg
     {
         m_cpu.PC.WriteWord(ReadA16());
 
+        m_cpu.Idle();
+
         return 16;
     }
 
@@ -271,6 +276,8 @@ namespace dmg
         {
             m_cpu.PC.WriteWord(a16);
 
+            m_cpu.Idle();
+
             return 16;
         }
 
@@ -283,6 +290,8 @@ namespace dmg
         if (m_cpu.F.ReadFlagC() == 0)
         {
             m_cpu.PC.WriteWord(a16);
+
+            m_cpu.Idle();
 
             return 16;
         }
@@ -297,6 +306,8 @@ namespace dmg
         {
             m_cpu.PC.WriteWord(a16);
 
+            m_cpu.Idle();
+
             return 16;
         }
 
@@ -310,6 +321,8 @@ namespace dmg
         {
             m_cpu.PC.WriteWord(a16);
 
+            m_cpu.Idle();
+
             return 16;
         }
 
@@ -318,9 +331,17 @@ namespace dmg
 
     uint32_t ControlUnit::RST(uint8_t value)
     {
-        m_cpu.WriteMemory(--m_cpu.SP, m_cpu.PC.ReadHigh());
-        m_cpu.WriteMemory(--m_cpu.SP, m_cpu.PC.ReadLow());
+        const uint16_t pc_high = m_cpu.PC.ReadHigh();
+        --m_cpu.SP;
+        m_cpu.WriteMemory(m_cpu.SP.ReadWord(), pc_high);
+
+        const uint16_t pc_low = m_cpu.PC.ReadLow();
+        --m_cpu.SP;
+        m_cpu.WriteMemory(m_cpu.SP.ReadWord(), pc_low);
+
+        m_cpu.Idle();
         m_cpu.PC.WriteLow(value);
+
         m_cpu.PC.WriteHigh(0x00);
 
         return 16;

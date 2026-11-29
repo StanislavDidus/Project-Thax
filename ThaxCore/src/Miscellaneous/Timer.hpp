@@ -13,7 +13,7 @@ namespace dmg
         explicit Timer(InterruptController& interrupt_controller);
         ~Timer() = default;
 
-        void Update(uint32_t cycles);
+        void Update();
 
         void Reset();
 

@@ -46,6 +46,7 @@ namespace dmg
     private:
 
         uint8_t Fetch();
+        void Idle();
         [[nodiscard]] uint8_t ReadMemory(uint16_t address) const;
         void WriteMemory(uint16_t address, uint8_t value);
 
@@ -75,6 +76,7 @@ namespace dmg
         bool set_IME_delay = false;
 
         bool halt_bug = false;
+
 
         State m_current_state = State::NORMAL;
 

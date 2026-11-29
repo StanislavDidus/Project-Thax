@@ -108,9 +108,15 @@ std::optional<uint32_t> dmg::CPU::HandleInterrupts()
             IME = false;
             m_interrupt_controller.ResetIF(result.value());
 
+            // M1-2
+            m_bus.Idle();
+            m_bus.Idle();
+
+            // M3-4
             WriteMemory(--SP, PC.ReadHigh());
             WriteMemory(--SP, PC.ReadLow());
 
+            // M5
             switch (result.value())
             {
             case InterruptController::VBLANK: // VBLANK
@@ -132,6 +138,8 @@ std::optional<uint32_t> dmg::CPU::HandleInterrupts()
                 DMG_WARN("Interrupt returned a flag that is not supported: {}", result.value());
                 break;
             }
+
+            m_bus.Idle();
 
             return 20;
         }
@@ -184,14 +192,22 @@ uint8_t dmg::CPU::Fetch()
     return ReadMemory(PC++);
 }
 
+void dmg::CPU::Idle()
+{
+    m_bus.Idle();
+}
+
 uint8_t dmg::CPU::ReadMemory(uint16_t address) const
 {
-    return m_bus.Read(address);
+    const uint8_t result = m_bus.Read(address);
+    m_bus.Idle();
+    return result;
 }
 
 void dmg::CPU::WriteMemory(const uint16_t address, const uint8_t value)
 {
     m_bus.Write(address, value);
+    m_bus.Idle();
 }
 
 void dmg::CPU::CreateLog()

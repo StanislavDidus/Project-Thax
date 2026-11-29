@@ -10,9 +10,9 @@ namespace dmg
         Reset();
     }
 
-    void Timer::Update(const uint32_t cycles)
+    void Timer::Update()
     {
-        for (int i = 0; i < cycles; ++i)
+        for (int i = 0; i < 4; ++i)
         {
             if (overflow)
             {

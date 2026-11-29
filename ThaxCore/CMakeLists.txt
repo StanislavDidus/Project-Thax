@@ -50,6 +50,7 @@ set(HEADER_FILES
         src/Miscellaneous/MBC/MBC3.hpp
         src/Miscellaneous/MBC/MBC5.hpp
         include/DMG/Input.hpp
+        src/MemoryBus/BusImpl.hpp
 )
 
 set(SOURCE_FILES
@@ -60,8 +61,8 @@ set(SOURCE_FILES
         src/Miscellaneous/Timer.cpp
         src/Miscellaneous/Joypad.cpp
         src/Miscellaneous/InterruptController.cpp
-        src/CPU/Opcodes_Impl.cpp
-        src/CPU/CB_Opcodes_Impl.cpp
+        src/CPU/OpcodesImpl.cpp
+        src/CPU/CBOpcodesImpl.cpp
         src/PPU/PPU.cpp
         src/PPU/Object.cpp
         src/PPU/Registers/LCDCRegister.cpp
@@ -78,6 +79,8 @@ set(SOURCE_FILES
         src/Miscellaneous/MBC/MBC2.cpp
         src/Miscellaneous/MBC/MBC3.cpp
         src/Miscellaneous/MBC/MBC5.cpp
+        src/MemoryBus/StandardBus.cpp
+        src/MemoryBus/TestBus.cpp
 )
 
 set(ALL_FILES

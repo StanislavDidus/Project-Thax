@@ -21,9 +21,9 @@ namespace dmg
     constexpr float FRAMES_PER_SECOND = 59.73f;
 
     class Cartridge;
+    class Bus;
     class CPU;
     class PPU;
-    class Bus;
     class InterruptController;
     class Timer;
     class SerialPort;

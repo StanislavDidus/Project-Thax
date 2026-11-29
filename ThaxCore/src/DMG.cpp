@@ -120,6 +120,7 @@ void dmg::DMG::StepInstruction()
 {
     if (m_cpu->IsStopped())
     {
+        m_bus->Idle();
         total_cycles += 4;
         return;
     };
@@ -134,16 +135,13 @@ void dmg::DMG::StepInstruction()
         cycles += irq.value_or(0);
     else if (m_cpu->IsHalted())
     {
+        m_bus->Idle();
         cycles = 4;
     }
     else
     {
         cycles = m_cpu->Step();
     }
-
-    if (m_timer) m_timer->Update(cycles);
-    if (m_serial_port) m_serial_port->Update(cycles);
-    if (m_ppu) m_ppu->Update(cycles);
 
     total_cycles += cycles;
 }
