@@ -50,7 +50,6 @@ set(HEADER_FILES
         src/Miscellaneous/MBC/MBC3.hpp
         src/Miscellaneous/MBC/MBC5.hpp
         include/DMG/Input.hpp
-        src/MemoryBus/BusImpl.hpp
 )
 
 set(SOURCE_FILES

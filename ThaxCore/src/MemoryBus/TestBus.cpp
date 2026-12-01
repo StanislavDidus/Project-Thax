@@ -1,7 +1,7 @@
 #include "TestBus.hpp"
 #include "Precompiled.hpp"
 
-void dmg::TestBus::Clear()
+void dmg::TestBus::Reset()
 {
     m_data.fill(0);
 }
@@ -14,8 +14,4 @@ uint8_t dmg::TestBus::Read(const uint16_t address) const
 void dmg::TestBus::Write(const uint16_t address, const uint8_t value)
 {
     m_data[address] = value;
-}
-
-void dmg::TestBus::Idle()
-{
 }

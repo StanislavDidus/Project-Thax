@@ -23,7 +23,7 @@ namespace dmg
         explicit PPU(InterruptController& interrupt_controller, DMAController& dma_controller);
         ~PPU() = default;
 
-        void Update(uint32_t cycles);
+        void Update();
         [[nodiscard]] const globals::LCD_BUFFER& GetLCDBuffer() const;
         [[nodiscard]] globals::TILE_DATA_BUFFER GetTileDataBuffer() const;
         [[nodiscard]] globals::TILEMAP_BUFFER GetBGTilemapBuffer() const;

@@ -27,7 +27,7 @@ dmg::StandardBus::StandardBus(
 
 }
 
-void dmg::StandardBus::Clear()
+void dmg::StandardBus::Reset()
 {
     for (int i = 0; i < globals::RAM_SIZE; ++i)
     {
@@ -191,11 +191,4 @@ void dmg::StandardBus::Write(const uint16_t address, const uint8_t value)
     {
         m_interrupt_controller.WriteIE(value);
     }
-}
-
-void dmg::StandardBus::Idle()
-{
-    m_timer.Update();
-    m_serial_port.Update(4);
-    m_ppu.Update(4);
 }

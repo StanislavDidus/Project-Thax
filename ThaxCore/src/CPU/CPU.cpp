@@ -7,13 +7,14 @@
 #include "../InternalGlobals.hpp"
 #include "DMG/Utils/Log.hpp"
 
-dmg::CPU::CPU(Bus& bus, InterruptController& interrupt_controller)
+dmg::CPU::CPU(Bus& bus, InterruptController& interrupt_controller, const std::function<void()>& update_system_callback)
     : AF{A, F}
     , BC{ B, C}
     , DE{ D, E}
     , HL{H, L}
     , m_interrupt_controller(interrupt_controller)
     , m_bus(bus)
+    , m_update_system_callback(update_system_callback)
 {
     if constexpr (WRITE_DOCTOR_LOGS)
     {
@@ -35,6 +36,16 @@ void dmg::CPU::SetRegisters(const CPUInfo& register_info)
     F.Write(register_info.F);
     H.Write(register_info.H);
     L.Write(register_info.L);
+}
+
+void dmg::CPU::SetMemoryEventsCapture(const bool value)
+{
+    m_capture_memory_events = value;
+}
+
+const std::vector<dmg::MemoryEvent>& dmg::CPU::GetMemoryEvents() const
+{
+    return m_memory_events;
 }
 
 uint32_t dmg::CPU::Step()
@@ -91,6 +102,9 @@ void dmg::CPU::Reset()
     set_IME = false;
     set_IME_delay = false;
     halt_bug = false;
+
+    m_capture_memory_events = false;
+    m_memory_events.clear();
 }
 
 void dmg::CPU::StartFromBootrom()
@@ -109,8 +123,8 @@ std::optional<uint32_t> dmg::CPU::HandleInterrupts()
             m_interrupt_controller.ResetIF(result.value());
 
             // M1-2
-            m_bus.Idle();
-            m_bus.Idle();
+            Idle();
+            Idle();
 
             // M3-4
             WriteMemory(--SP, PC.ReadHigh());
@@ -139,7 +153,7 @@ std::optional<uint32_t> dmg::CPU::HandleInterrupts()
                 break;
             }
 
-            m_bus.Idle();
+            Idle();
 
             return 20;
         }
@@ -194,20 +208,27 @@ uint8_t dmg::CPU::Fetch()
 
 void dmg::CPU::Idle()
 {
-    m_bus.Idle();
+    m_update_system_callback();
+    if (m_capture_memory_events)
+        m_memory_events.emplace_back(m_memory_events.back().address, m_memory_events.back().data, false, false);
+
 }
 
 uint8_t dmg::CPU::ReadMemory(uint16_t address) const
 {
     const uint8_t result = m_bus.Read(address);
-    m_bus.Idle();
+    if (m_capture_memory_events)
+        m_memory_events.emplace_back(address, m_bus.Read(address), true, false);
+    m_update_system_callback();
     return result;
 }
 
 void dmg::CPU::WriteMemory(const uint16_t address, const uint8_t value)
 {
     m_bus.Write(address, value);
-    m_bus.Idle();
+    m_update_system_callback();
+    if (m_capture_memory_events)
+        m_memory_events.emplace_back(address, value, false, true);
 }
 
 void dmg::CPU::CreateLog()

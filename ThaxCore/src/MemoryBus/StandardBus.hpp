@@ -28,11 +28,10 @@ namespace dmg
             );
         ~StandardBus() override = default;
 
-        void Clear() override;
+        void Reset() override;
 
         [[nodiscard]] uint8_t Read(uint16_t address) const override;
         void Write(uint16_t address, uint8_t value) override;
-        void Idle() override;
     private:
         Cartridge& m_cartridge;
         InterruptController& m_interrupt_controller;

@@ -16,7 +16,7 @@ namespace dmg
 
     static constexpr std::array<uint8_t, 12> non_existent_opcodes =
     {
-        0xD3, 0xE3, 0xE4, 0xF4, 0xDB, 0xEB, 0xEC, 0xFC, 0xDD, 0xED, 0xFD, 0xCB // CB is temporary
+        0xD3, 0xE3, 0xE4, 0xF4, 0xDB, 0xEB, 0xEC, 0xFC, 0xDD, 0xED, 0xFD, 0xCB // CB is handled explicitly
     };
 
     inline bool CompareDMGStates(dmg::DMG& dmg, const json& data)
@@ -47,7 +47,7 @@ namespace dmg
         check("L",  dmg_info.L,  data["final"]["l"]);
 
         json ram = data["final"]["ram"];
-        for (auto & i : ram)
+        for (auto& i : ram)
         {
             uint16_t address = i[0];
             uint8_t value = i[1];
@@ -59,6 +59,66 @@ namespace dmg
                            << std::dec << "\n";
                 all_ok = false;
             }
+        }
+
+        const auto& events = dmg.GetBusEventsDebug();
+        json cycles = data["cycles"];
+        for (int m = 0; auto& i : cycles)
+        {
+            uint16_t address = i[0];
+            uint8_t value = i[1];
+            std::string mode = i[2];
+
+            /*
+            if (m >= events.size())
+            {
+                std::cout << "Instruction took less cycles than it was supposed to." << std::endl;
+                all_ok = false;
+                continue;
+            }
+            */
+
+            MemoryEvent bus_event = events[m];
+
+            if (bus_event.address != address)
+            {
+                std::cout << "M-Cycle " << m << ": ";
+                std::cout << std::hex << std::uppercase
+                           << "Bus Event address mismatch: expected 0x"
+                           << +address << ", got 0x" << +bus_event.address
+                           << std::dec << "\n";
+                all_ok = false;
+            }
+            if (bus_event.data != value)
+            {
+                std::cout << "M-Cycle " << m << ": ";
+                std::cout << std::hex << std::uppercase
+                           << "Bus Event data mismatch: expected 0x"
+                           << +value << ", got 0x" << +bus_event.data
+                           << std::dec << "\n";
+                all_ok = false;
+            }
+            if (mode.contains('w') && !bus_event.write)
+            {
+                std::cout << "M-Cycle " << m << ": ";
+                std::cout << "Bus event didn't do write." << std::endl;
+                all_ok = false;
+            }
+            if (mode.contains('r') && !bus_event.read)
+            {
+                std::cout << "M-Cycle " << m << ": ";
+                std::cout << "Bus event didn't do read." << std::endl;
+                all_ok = false;
+            }
+            if(mode == "---" && (bus_event.read || bus_event.write))
+            {
+                std::cout << "M-Cycle " << m << ": ";
+                std::cout << "Bus event contained a write or a read." << std::endl;
+                all_ok = false;
+            }
+
+
+            ++m;
         }
 
         return all_ok;
@@ -137,7 +197,9 @@ int main(int argc, char* argv[])
             LoadMemory(dmg, data);
             dmg.SetState(dmg::DMG::PlayState::PAUSE);
             size_t tcycles = ReadTCyclesNumber(data);
+            dmg.SetBusEventsCapture(true);
             dmg.StepCycles(tcycles);
+            dmg.SetBusEventsCapture(false);
 
             // Run DMG
             if (!CompareDMGStates(dmg, data))
@@ -174,7 +236,9 @@ int main(int argc, char* argv[])
             LoadMemory(dmg, data);
             dmg.SetState(dmg::DMG::PlayState::PAUSE);
             size_t tcycles = ReadTCyclesNumber(data);
+            dmg.SetBusEventsCapture(true);
             dmg.StepCycles(tcycles);
+            dmg.SetBusEventsCapture(false);
 
             // Run DMG
             if (!CompareDMGStates(dmg, data))

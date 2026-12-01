@@ -35,13 +35,13 @@ dmg::DMG::DMG(const InitState init_state)
             *m_dma_controller
             );
         m_dma_controller->Initialize(m_bus);
-        m_cpu = std::make_unique<CPU>(*m_bus, *m_interrupt_controller);
+        m_cpu = std::make_unique<CPU>(*m_bus, *m_interrupt_controller, [this]{UpdateSystem();});
     }
     else if (init_state == InitState::TEST)
     {
         m_interrupt_controller = std::make_unique<InterruptController>();
         m_bus = std::make_unique<TestBus>();
-        m_cpu = std::make_unique<CPU>(*m_bus, *m_interrupt_controller);
+        m_cpu = std::make_unique<CPU>(*m_bus, *m_interrupt_controller, [this]{UpdateSystem();});
     }
 
     SetState(PlayState::IDLE);
@@ -116,11 +116,18 @@ void dmg::DMG::EndFrame()
     }
 }
 
+void dmg::DMG::UpdateSystem()
+{
+    if (m_timer) m_timer->Update();
+    if (m_serial_port) m_serial_port->Update(4);
+    if (m_ppu) m_ppu->Update();
+}
+
 void dmg::DMG::StepInstruction()
 {
     if (m_cpu->IsStopped())
     {
-        m_bus->Idle();
+        m_cpu->Idle();
         total_cycles += 4;
         return;
     };
@@ -135,7 +142,7 @@ void dmg::DMG::StepInstruction()
         cycles += irq.value_or(0);
     else if (m_cpu->IsHalted())
     {
-        m_bus->Idle();
+        m_cpu->Idle();
         cycles = 4;
     }
     else
@@ -154,13 +161,14 @@ void dmg::DMG::StepFrame()
     }
 }
 
-void dmg::DMG::StepCycles(uint32_t target_cycles)
+void dmg::DMG::StepCycles(const uint32_t target_cycles)
 {
     uint32_t current_cycles = 0;
     while (current_cycles < target_cycles)
     {
         if (m_cpu->IsStopped() || m_cpu->IsHalted())
         {
+            m_cpu->Idle();
             current_cycles += 4;
             continue;
         }
@@ -201,6 +209,7 @@ void dmg::DMG::SetState(PlayState state)
         if (m_interrupt_controller) m_interrupt_controller->Reset();
         if (m_dma_controller) m_dma_controller->Reset();
         if (m_cartridge) m_cartridge->Reset();
+        if (m_bus) m_bus->Reset();
         break;
     case PlayState::PLAY:
         break;
@@ -288,7 +297,7 @@ dmg::DMGInfo dmg::DMG::GetDMGInfo() const
 
 void dmg::DMG::ClearMemory()
 {
-    m_bus->Clear();
+    m_bus->Reset();
 }
 
 uint8_t dmg::DMG::ReadMemory(const uint16_t address) const
@@ -299,4 +308,14 @@ uint8_t dmg::DMG::ReadMemory(const uint16_t address) const
 void dmg::DMG::WriteMemory(const uint16_t address, const uint8_t value)
 {
     m_bus->Write(address, value);
+}
+
+void dmg::DMG::SetBusEventsCapture(const bool value)
+{
+    return m_cpu->SetMemoryEventsCapture(value);
+}
+
+const std::vector<dmg::MemoryEvent>& dmg::DMG::GetBusEventsDebug() const
+{
+    return m_cpu->GetMemoryEvents();
 }

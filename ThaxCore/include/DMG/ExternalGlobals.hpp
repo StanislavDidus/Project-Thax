@@ -23,6 +23,15 @@ namespace dmg
         GET_TILE_DATA_HIGH,
         PUSH,
     };
+
+    struct MemoryEvent
+    {
+        uint16_t address = 0;
+        uint8_t data = 0;
+        bool read = false;
+        bool write = false;
+    };
+
 }
 namespace dmg::globals
 {

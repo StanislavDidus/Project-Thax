@@ -68,22 +68,32 @@ namespace dmg
 
         [[nodiscard]] PlayState GetState() const { return m_play_state; }
 
+        // Screen rendering and tile data
         [[nodiscard]] const globals::LCD_BUFFER& GetLCDBuffer() const;
         [[nodiscard]] globals::TILE_DATA_BUFFER GetTileDataBuffer() const;
         [[nodiscard]] globals::TILEMAP_BUFFER GetBGTilemapBuffer() const;
         [[nodiscard]] globals::TILEMAP_BUFFER GetWindowTilemapBuffer() const;
 
+        // Game data
         [[nodiscard]] std::string GetGameName() const;
 
+        // General info about registers
         void SetRegisters(const CPUInfo& register_info) const;
         [[nodiscard]] DMGInfo GetDMGInfo() const;
 
+        // General memory access functions
         void ClearMemory();
         [[nodiscard]] uint8_t ReadMemory(uint16_t address) const;
         void WriteMemory(uint16_t address, uint8_t value);
+
+        // Debug info (Dangerous!)
+        void SetBusEventsCapture(bool value);
+        [[nodiscard]] const std::vector<MemoryEvent>& GetBusEventsDebug() const;
     private:
         void StartFrame();
         void EndFrame();
+
+        void UpdateSystem();
 
         std::unique_ptr<Cartridge> m_cartridge {};
         std::unique_ptr<Timer> m_timer {};

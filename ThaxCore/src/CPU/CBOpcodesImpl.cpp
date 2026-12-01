@@ -106,8 +106,6 @@ namespace dmg
 
         reg.Write(value);
 
-        m_cpu.Idle();
-
         return 8;
     }
 

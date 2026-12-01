@@ -18,22 +18,19 @@ namespace dmg
         Reset();
     }
 
-    void PPU::Update(const uint32_t cycles)
+    void PPU::Update()
     {
         if (!LCDC.IsLCDEnabled())
             return;
 
-        for (int i = 0; i < cycles / 4; ++i)
+        UpdateMode(m_mode);
+
+        if (m_dma_controller.IsActive())
+            m_dma_controller.Update();
+
+        if (STAT.Update(m_mode, LYC.Read() == LY.Read()))
         {
-            UpdateMode(m_mode);
-
-            if (m_dma_controller.IsActive())
-                m_dma_controller.Update();
-
-            if (STAT.Update(m_mode, LYC.Read() == LY.Read()))
-            {
-                m_interrupt_controller.SetIF(InterruptController::LCD);
-            }
+            m_interrupt_controller.SetIF(InterruptController::LCD);
         }
     }
 

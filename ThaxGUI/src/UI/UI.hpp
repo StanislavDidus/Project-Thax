@@ -370,11 +370,16 @@ namespace dmg
     	const float offset_x = std::floor((avail_size.x - viewport_size.x) * 0.5f);
     	const float offset_y = std::floor((avail_size.y - viewport_size.y) * 0.5f);
 
-    	ImGui::SetCursorPos(ImVec2(
-			std::floor(cursor.x + (offset_x > 0.0f ? offset_x : 0.0f)),
-			std::floor(cursor.y + (offset_y > 0.0f ? offset_y : 0.0f))));
+    	ImVec2 min {
+    		ImGui::GetWindowPos().x + std::floor(cursor.x + (offset_x > 0.0f ? offset_x : 0.0f)),
+			ImGui::GetWindowPos().y + std::floor(cursor.y + (offset_y > 0.0f ? offset_y : 0.0f))
+    	};
+    	ImVec2 max =  ImVec2{min.x + viewport_size.x, min.y + viewport_size.y};
 
-    	ImGui::Image(static_cast<ImTextureID>(gl_texture), viewport_size);
+    	auto draw_list = ImGui::GetWindowDrawList();
+    	draw_list->AddCallback(ImGui::GetPlatformIO().DrawCallback_SetSamplerNearest);
+    	draw_list->AddImage(static_cast<ImTextureID>(gl_texture), min, max );
+    	ImGui::Dummy({max.x - min.x, max.y - min.y});
     }
 
 
