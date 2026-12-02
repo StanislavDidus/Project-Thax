@@ -27,12 +27,12 @@ namespace dmg
 
         explicit CPU(Bus& bus, InterruptController& interrupt_controller, const std::function<void()>& update_system_callback);
 
-        uint32_t Step();
+        void Step();
         void Reset();
 
         void StartFromBootrom();
 
-        std::optional<uint32_t> HandleInterrupts();
+        bool HandleInterrupts();
 
         void UnHalt();
 
@@ -44,14 +44,16 @@ namespace dmg
         [[nodiscard]] CPUInfo GetCPUInfo() const;
         void SetRegisters(const CPUInfo& register_info);
 
+        void ResetCycles();
         void Idle();
+        [[nodiscard]] int GetCycles() const;
 
         void SetMemoryEventsCapture(bool value);
         [[nodiscard]] const std::vector<MemoryEvent>& GetMemoryEvents() const;
     private:
 
         uint8_t Fetch();
-        [[nodiscard]] uint8_t ReadMemory(uint16_t address) const;
+        [[nodiscard]] uint8_t ReadMemory(uint16_t address);
         void WriteMemory(uint16_t address, uint8_t value);
 
         void CreateLog();
@@ -77,8 +79,10 @@ namespace dmg
 
         std::function<void()> m_update_system_callback {};
 
+        int m_cycles = 0;
+
         bool m_capture_memory_events = false;
-        mutable std::vector<MemoryEvent> m_memory_events {};
+        std::vector<MemoryEvent> m_memory_events {};
 
         bool IME = false;
         bool set_IME = false;

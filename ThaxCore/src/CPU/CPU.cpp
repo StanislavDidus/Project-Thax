@@ -1,11 +1,6 @@
 #include "CPU.hpp"
 
-#include <fstream>
-#include <iomanip>
-#include <utility>
-
-#include "../InternalGlobals.hpp"
-#include "DMG/Utils/Log.hpp"
+#include "Precompiled.hpp"
 
 dmg::CPU::CPU(Bus& bus, InterruptController& interrupt_controller, const std::function<void()>& update_system_callback)
     : AF{A, F}
@@ -38,6 +33,11 @@ void dmg::CPU::SetRegisters(const CPUInfo& register_info)
     L.Write(register_info.L);
 }
 
+void dmg::CPU::ResetCycles()
+{
+    m_cycles = 0;
+}
+
 void dmg::CPU::SetMemoryEventsCapture(const bool value)
 {
     m_capture_memory_events = value;
@@ -48,7 +48,7 @@ const std::vector<dmg::MemoryEvent>& dmg::CPU::GetMemoryEvents() const
     return m_memory_events;
 }
 
-uint32_t dmg::CPU::Step()
+void dmg::CPU::Step()
 {
     // Write CPU log information in a file for debugging
     if constexpr (WRITE_DOCTOR_LOGS)
@@ -68,7 +68,7 @@ uint32_t dmg::CPU::Step()
         opcode = Fetch();
     }
 
-    const uint32_t cycles = m_control_unit.ExecuteOpcode(opcode);
+    m_control_unit.ExecuteOpcode(opcode);
 
     if (!set_IME_delay && set_IME)
     {
@@ -79,8 +79,6 @@ uint32_t dmg::CPU::Step()
     {
         set_IME_delay = false;
     }
-
-    return cycles;
 }
 
 void dmg::CPU::Reset()
@@ -95,6 +93,8 @@ void dmg::CPU::Reset()
     E.Write(0xD8);
     H.Write(0x01);
     L.Write(0x4D);
+
+    m_cycles = 0;
 
     m_current_state = State::NORMAL;
 
@@ -112,7 +112,7 @@ void dmg::CPU::StartFromBootrom()
     PC.WriteWord(0x000);
 }
 
-std::optional<uint32_t> dmg::CPU::HandleInterrupts()
+bool dmg::CPU::HandleInterrupts()
 {
     if (IME)
     {
@@ -131,6 +131,8 @@ std::optional<uint32_t> dmg::CPU::HandleInterrupts()
             WriteMemory(--SP, PC.ReadLow());
 
             // M5
+            Idle();
+
             switch (result.value())
             {
             case InterruptController::VBLANK: // VBLANK
@@ -149,17 +151,15 @@ std::optional<uint32_t> dmg::CPU::HandleInterrupts()
                 PC.WriteWord(0x60);
                 break;
             default:
-                DMG_WARN("Interrupt returned a flag that is not supported: {}", result.value());
+                PC.WriteWord(0);
                 break;
             }
 
-            Idle();
-
-            return 20;
+            return true;
         }
     }
 
-    return std::nullopt;
+    return false;
 }
 
 void dmg::CPU::UnHalt()
@@ -211,24 +211,32 @@ void dmg::CPU::Idle()
     m_update_system_callback();
     if (m_capture_memory_events)
         m_memory_events.emplace_back(m_memory_events.back().address, m_memory_events.back().data, false, false);
+    m_cycles += 4;
 
 }
 
-uint8_t dmg::CPU::ReadMemory(uint16_t address) const
+int dmg::CPU::GetCycles() const
 {
+    return m_cycles;
+}
+
+uint8_t dmg::CPU::ReadMemory(uint16_t address)
+{
+    m_update_system_callback();
     const uint8_t result = m_bus.Read(address);
     if (m_capture_memory_events)
         m_memory_events.emplace_back(address, m_bus.Read(address), true, false);
-    m_update_system_callback();
+    m_cycles += 4;
     return result;
 }
 
 void dmg::CPU::WriteMemory(const uint16_t address, const uint8_t value)
 {
-    m_bus.Write(address, value);
     m_update_system_callback();
+    m_bus.Write(address, value);
     if (m_capture_memory_events)
         m_memory_events.emplace_back(address, value, false, true);
+    m_cycles += 4;
 }
 
 void dmg::CPU::CreateLog()

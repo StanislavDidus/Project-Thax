@@ -18,11 +18,11 @@ namespace dmg
         }
         ~SerialPort() = default;
 
-        void Update(const uint32_t cycles)
+        void Update()
         {
             if (IsTransferEnabled() && IsInternalClock())
             {
-                m_serial_cycles += cycles;
+                m_serial_cycles += 4;
                 while (m_serial_cycles >= TRANSFER_FREQUENCY)
                 {
                     // When the transfer just started and debug mode is enabled we can print put the contents of the Serial Buffer

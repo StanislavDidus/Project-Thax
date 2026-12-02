@@ -62,21 +62,20 @@ namespace dmg
         }
 
         const auto& events = dmg.GetBusEventsDebug();
-        json cycles = data["cycles"];
+        const json& cycles = data["cycles"];
+        if (events.size() != cycles.size())
+        {
+            std::cout << "Instruction has a different number of cycles compared to the test." << std::endl;
+            std::cout  << "Expected: "
+                       << cycles.size() << ", got " << events.size()
+                       << "\n";
+            all_ok = false;
+        }
         for (int m = 0; auto& i : cycles)
         {
             uint16_t address = i[0];
             uint8_t value = i[1];
             std::string mode = i[2];
-
-            /*
-            if (m >= events.size())
-            {
-                std::cout << "Instruction took less cycles than it was supposed to." << std::endl;
-                all_ok = false;
-                continue;
-            }
-            */
 
             MemoryEvent bus_event = events[m];
 
@@ -98,13 +97,13 @@ namespace dmg
                            << std::dec << "\n";
                 all_ok = false;
             }
-            if (mode.contains('w') && !bus_event.write)
+            if (mode.contains('w') && (!bus_event.write || bus_event.read))
             {
                 std::cout << "M-Cycle " << m << ": ";
                 std::cout << "Bus event didn't do write." << std::endl;
                 all_ok = false;
             }
-            if (mode.contains('r') && !bus_event.read)
+            if (mode.contains('r') && (!bus_event.read || bus_event.write))
             {
                 std::cout << "M-Cycle " << m << ": ";
                 std::cout << "Bus event didn't do read." << std::endl;

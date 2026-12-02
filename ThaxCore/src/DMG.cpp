@@ -118,9 +118,12 @@ void dmg::DMG::EndFrame()
 
 void dmg::DMG::UpdateSystem()
 {
-    if (m_timer) m_timer->Update();
-    if (m_serial_port) m_serial_port->Update(4);
-    if (m_ppu) m_ppu->Update();
+    if (m_timer)
+        m_timer->Update();
+    if (m_serial_port)
+        m_serial_port->Update();
+    if (m_ppu)
+        m_ppu->Update();
 }
 
 void dmg::DMG::StepInstruction()
@@ -132,25 +135,27 @@ void dmg::DMG::StepInstruction()
         return;
     };
 
-    uint32_t cycles = 0;
+    m_cpu->ResetCycles();
 
     if (m_cpu->IsHalted() && m_interrupt_controller->IsInterruptPending())
     {
         m_cpu->UnHalt();
     }
-    if (const auto irq = m_cpu->HandleInterrupts())
-        cycles += irq.value_or(0);
+
+    if (m_cpu->HandleInterrupts())
+    {
+
+    }
     else if (m_cpu->IsHalted())
     {
         m_cpu->Idle();
-        cycles = 4;
     }
     else
     {
-        cycles = m_cpu->Step();
+        m_cpu->Step();
     }
 
-    total_cycles += cycles;
+    total_cycles += m_cpu->GetCycles();
 }
 
 void dmg::DMG::StepFrame()
@@ -166,16 +171,19 @@ void dmg::DMG::StepCycles(const uint32_t target_cycles)
     uint32_t current_cycles = 0;
     while (current_cycles < target_cycles)
     {
+        m_cpu->ResetCycles();
+
         if (m_cpu->IsStopped() || m_cpu->IsHalted())
         {
             m_cpu->Idle();
-            current_cycles += 4;
+            current_cycles += m_cpu->GetCycles();
             continue;
         }
 
         // NOTE: Should I add interrupt handling here as well?!
         // This is only used for testing so I am not sure
-        current_cycles += m_cpu->Step();
+        m_cpu->Step();
+        current_cycles += m_cpu->GetCycles();
     }
 }
 

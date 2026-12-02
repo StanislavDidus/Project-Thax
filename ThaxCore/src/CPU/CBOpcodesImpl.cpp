@@ -3,7 +3,7 @@
 
 namespace dmg
 {
-    uint32_t dmg::ControlUnit::RLC(AByteRegister& reg)
+    void dmg::ControlUnit::RLC(AByteRegister& reg)
     {
         uint8_t value = reg.Read();
 
@@ -17,11 +17,9 @@ namespace dmg
         m_cpu.F.SetFlagC(first_bit);
 
         reg.Write(value);
-
-        return 8;
     }
 
-    uint32_t dmg::ControlUnit::RL(AByteRegister& reg)
+    void dmg::ControlUnit::RL(AByteRegister& reg)
     {
         uint8_t value = reg.Read();
 
@@ -35,11 +33,9 @@ namespace dmg
         m_cpu.F.SetFlagC(first_bit);
 
         reg.Write(value);
-
-        return 8;
     }
 
-    uint32_t dmg::ControlUnit::SLA(AByteRegister& reg)
+    void dmg::ControlUnit::SLA(AByteRegister& reg)
     {
         uint8_t value = reg.Read();
 
@@ -53,11 +49,9 @@ namespace dmg
         m_cpu.F.SetFlagC(first_bit);
 
         reg.Write(value);
-
-        return 8;
     }
 
-    uint32_t ControlUnit::SWAP(AByteRegister& reg)
+    void ControlUnit::SWAP(AByteRegister& reg)
     {
         uint8_t value = reg.Read();
 
@@ -72,44 +66,36 @@ namespace dmg
         m_cpu.F.SetFlagC(false);
 
         reg.Write(result);
-
-        return 8;
     }
 
-    uint32_t ControlUnit::BIT(const uint8_t bit, const AByteRegister& reg)
+    void ControlUnit::BIT(const uint8_t bit, const AByteRegister& reg)
     {
         const uint8_t value = reg.Read();
 
         m_cpu.F.SetFlagZ(GetBit(value, bit) == 0);
         m_cpu.F.SetFlagN(false);
         m_cpu.F.SetFlagH(true);
-
-        return 8;
     }
 
-    uint32_t ControlUnit::RES(uint8_t bit, AByteRegister& reg)
+    void ControlUnit::RES(uint8_t bit, AByteRegister& reg)
     {
         uint8_t value = reg.Read();
 
         SetBit(value, bit, 0);
 
         reg.Write(value);
-
-        return 8;
     }
 
-    uint32_t ControlUnit::SET(uint8_t bit, AByteRegister& reg)
+    void ControlUnit::SET(uint8_t bit, AByteRegister& reg)
     {
         uint8_t value = reg.Read();
 
         SetBit(value, bit, 1);
 
         reg.Write(value);
-
-        return 8;
     }
 
-    uint32_t ControlUnit::RLC(Address address)
+    void ControlUnit::RLC(Address address)
     {
         uint8_t value = m_cpu.ReadMemory(address.m_address);
 
@@ -123,11 +109,9 @@ namespace dmg
         m_cpu.F.SetFlagC(first_bit);
 
         m_cpu.WriteMemory(address.m_address, value);
-
-        return 16;
     }
 
-    uint32_t ControlUnit::RL(Address address)
+    void ControlUnit::RL(Address address)
     {
         uint8_t value = m_cpu.ReadMemory(address.m_address);
 
@@ -141,11 +125,9 @@ namespace dmg
         m_cpu.F.SetFlagC(first_bit);
 
         m_cpu.WriteMemory(address.m_address, value);
-
-        return 16;
     }
 
-    uint32_t ControlUnit::SLA(Address address)
+    void ControlUnit::SLA(Address address)
     {
         uint8_t value = m_cpu.ReadMemory(address.m_address);
 
@@ -159,11 +141,9 @@ namespace dmg
         m_cpu.F.SetFlagC(first_bit);
 
         m_cpu.WriteMemory(address.m_address, value);
-
-        return 16;
     }
 
-    uint32_t ControlUnit::SWAP(Address address)
+    void ControlUnit::SWAP(Address address)
     {
         uint8_t value = m_cpu.ReadMemory(address.m_address);
 
@@ -178,44 +158,36 @@ namespace dmg
         m_cpu.F.SetFlagC(false);
 
         m_cpu.WriteMemory(address.m_address, result);
-
-        return 16;
     }
 
-    uint32_t ControlUnit::BIT(uint8_t bit, Address address)
+    void ControlUnit::BIT(uint8_t bit, Address address)
     {
         const uint8_t value = m_cpu.ReadMemory(address.m_address);
 
         m_cpu.F.SetFlagZ(GetBit(value, bit) == 0);
         m_cpu.F.SetFlagN(false);
         m_cpu.F.SetFlagH(true);
-
-        return 12;
     }
 
-    uint32_t ControlUnit::RES(uint8_t bit, Address address)
+    void ControlUnit::RES(uint8_t bit, Address address)
     {
         uint8_t value = m_cpu.ReadMemory(address.m_address);
 
         SetBit(value, bit, 0);
 
         m_cpu.WriteMemory(address.m_address, value);
-
-        return 16;
     }
 
-    uint32_t ControlUnit::SET(uint8_t bit, Address address)
+    void ControlUnit::SET(uint8_t bit, Address address)
     {
         uint8_t value = m_cpu.ReadMemory(address.m_address);
 
         SetBit(value, bit, 1);
 
         m_cpu.WriteMemory(address.m_address, value);
-
-        return 16;
     }
 
-    uint32_t ControlUnit::RRC(AByteRegister& reg)
+    void ControlUnit::RRC(AByteRegister& reg)
     {
         uint8_t value = reg.Read();
 
@@ -229,11 +201,9 @@ namespace dmg
         m_cpu.F.SetFlagC(last_bit);
 
         reg.Write(value);
-
-        return 8;
     }
 
-    uint32_t ControlUnit::RR(AByteRegister& reg)
+    void ControlUnit::RR(AByteRegister& reg)
     {
         uint8_t value = reg.Read();
 
@@ -247,11 +217,9 @@ namespace dmg
         m_cpu.F.SetFlagC(last_bit);
 
         reg.Write(value);
-
-        return 8;
     }
 
-    uint32_t ControlUnit::SRA(AByteRegister& reg)
+    void ControlUnit::SRA(AByteRegister& reg)
     {
         uint8_t value = reg.Read();
 
@@ -264,11 +232,9 @@ namespace dmg
         m_cpu.F.SetFlagC(carry != 0);
 
         reg.Write(value);
-
-        return 8;
     }
 
-    uint32_t ControlUnit::SRL(AByteRegister& reg)
+    void ControlUnit::SRL(AByteRegister& reg)
     {
         uint8_t value = reg.Read();
 
@@ -283,11 +249,9 @@ namespace dmg
 
         reg.Write(value);
 
-        return 8;
-
     }
 
-    uint32_t ControlUnit::RRC(const Address address)
+    void ControlUnit::RRC(const Address address)
     {
         uint8_t value = m_cpu.ReadMemory(address.m_address);
 
@@ -301,11 +265,9 @@ namespace dmg
         m_cpu.F.SetFlagC(last_bit);
 
         m_cpu.WriteMemory(address.m_address, value);
-
-        return 16;
     }
 
-    uint32_t ControlUnit::RR(const Address address)
+    void ControlUnit::RR(const Address address)
     {
         uint8_t value = m_cpu.ReadMemory(address.m_address);
 
@@ -319,11 +281,9 @@ namespace dmg
         m_cpu.F.SetFlagC(last_bit);
 
         m_cpu.WriteMemory(address.m_address, value);
-
-        return 16;
     }
 
-    uint32_t ControlUnit::SRA(const Address address)
+    void ControlUnit::SRA(const Address address)
     {
         uint8_t value = m_cpu.ReadMemory(address.m_address);
 
@@ -336,11 +296,9 @@ namespace dmg
         m_cpu.F.SetFlagC(carry != 0);
 
         m_cpu.WriteMemory(address.m_address, value);
-
-        return 16;
     }
 
-    uint32_t ControlUnit::SRL(const Address address)
+    void ControlUnit::SRL(const Address address)
     {
         uint8_t value = m_cpu.ReadMemory(address.m_address);
 
@@ -354,8 +312,5 @@ namespace dmg
         m_cpu.F.SetFlagC(last_bit);
 
         m_cpu.WriteMemory(address.m_address, value);
-
-        return 16;
-
     }
 }

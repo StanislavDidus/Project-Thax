@@ -162,6 +162,7 @@ namespace dmg
         m_lcd.fill(0);
 
         m_objects.clear();
+        m_dma_controller.Reset();
 
         m_current_cycles = 0;
 

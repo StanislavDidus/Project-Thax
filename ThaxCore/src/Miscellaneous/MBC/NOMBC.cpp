@@ -22,7 +22,7 @@ namespace dmg
 
     uint8_t NOMBC::ReadRAM(const uint16_t address) const
     {
-        return RAM[address];
+        return globals::GARBAGE;
     }
 
 }

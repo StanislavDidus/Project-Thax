@@ -17,33 +17,34 @@ namespace dmg
 
         void Reset();
 
-        [[nodiscard]] uint8_t ReadDIV() const { return (DIV >> 8) & 0xFF; }
-        void WriteDIV(const uint8_t) { DIV = 0; }
+        [[nodiscard]] uint8_t ReadDIV() const { return (m_div >> 8) & 0xFF; }
+        void WriteDIV(const uint8_t) { m_div = 0; UpdateSignal(); }
 
-        [[nodiscard]] uint8_t ReadTIMA() const { return TIMA; }
-        void WriteTIMA(const uint8_t value) { TIMA = value; }
+        [[nodiscard]] uint8_t ReadTIMA() const { return m_tima; }
+        void WriteTIMA(uint8_t value);
 
-        [[nodiscard]] uint8_t ReadTMA() const { return TMA; }
-        void WriteTMA(const uint8_t value) { TMA = value; }
+        [[nodiscard]] uint8_t ReadTMA() const { return m_tma; }
+        void WriteTMA(uint8_t value);
 
-        [[nodiscard]] uint8_t ReadTAC() const { return TAC; }
-        void WriteTAC(uint8_t value);
+        [[nodiscard]] uint8_t ReadTAC() const { return m_tac; }
+        void WriteTAC(const uint8_t value) { m_tac = value & 0b111; UpdateSignal(); }
 
     private:
         static constexpr uint32_t DIV_CLOCK_FREQUENCY = 256;
 
-        [[nodiscard]] bool IsClockEnabled() const { return GetBit(TAC, 2); }
+        [[nodiscard]] bool IsClockEnabled() const { return GetBit(m_tac, 2); }
         [[nodiscard]] uint8_t GetSelectedBit() const;
         void IncrementTima();
+        void UpdateSignal();
 
-        uint16_t DIV = 0;
-        uint8_t TIMA = 0;
-        uint8_t TMA = 0;
-        uint8_t TAC = 0;
+        uint16_t m_div = 0xABCC;
+        uint8_t m_tima = 0;
+        uint8_t m_tma = 0;
+        uint8_t m_tac = 0;
 
-        uint8_t old_bit_value = 0;
-        uint8_t overflow_delay = 0;
-        bool overflow = false;
+        bool m_and_result = false;
+        bool m_overflow = false;
+        bool m_reload = false;
 
         InterruptController& m_interrupt_controller;
     };

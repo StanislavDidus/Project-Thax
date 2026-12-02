@@ -1,6 +1,6 @@
 #include "Timer.hpp"
 
-#include "DMG/Utils/Log.hpp"
+#include "Precompiled.hpp"
 
 namespace dmg
 {
@@ -12,94 +12,81 @@ namespace dmg
 
     void Timer::Update()
     {
+        m_reload = false;
+
+        if (m_overflow)
+        {
+            m_tima = m_tma;
+            m_interrupt_controller.SetIF(InterruptController::Timer);
+            m_overflow = false;
+            m_reload = true;
+        }
+
         for (int i = 0; i < 4; ++i)
         {
-            if (overflow)
-            {
-                if (++overflow_delay >= 4)
-                {
-                    TIMA = TMA;
-                    m_interrupt_controller.SetIF(InterruptController::Timer);
-                    overflow = false;
-                    overflow_delay = 0;
-                }
-            }
-            DIV++;
-
-            if (IsClockEnabled())
-            {
-                const uint8_t bit_selected = GetSelectedBit();
-                const uint8_t new_bit_value = GetBit(DIV, bit_selected);
-
-                if (old_bit_value == 1 && new_bit_value == 0)
-                {
-                    IncrementTima();
-                }
-
-                old_bit_value = new_bit_value;
-            }
+            m_div++;
+            UpdateSignal();
         }
     }
 
     void Timer::Reset()
     {
-        DIV = 0;
-        TIMA = 0;
-        TMA = 0;
-        TAC = 0;
-        old_bit_value = 0;
-        overflow_delay = false;
-        overflow = false;
+        m_div = 0xABCC;
+        m_tima = 0;
+        m_tma = 0;
+        m_tac = 0;
+        m_and_result = false;
+        m_overflow = false;
+        m_reload = false;
     }
 
-    void Timer::WriteTAC(const uint8_t value)
+    void Timer::WriteTIMA(const uint8_t value)
     {
-        // When the clock is disabled and the selected bit is set we send an interrupt
-        // This should not happen on the Game Boy Color
+        if (m_reload) return;
 
-        const bool old = IsClockEnabled();
-        TAC = value;
-        const bool now = IsClockEnabled();
+        m_tima = value;
+        m_overflow = false;
+    }
 
-        if (old && !now && GetBit(DIV, GetSelectedBit()))
-        {
-            m_interrupt_controller.SetIF(InterruptController::Timer);
-        }
+    void Timer::WriteTMA(const uint8_t value)
+    {
+        m_tma = value;
+
+        if (m_reload) m_tima = m_tma;
     }
 
     uint8_t Timer::GetSelectedBit() const
     {
-        const uint8_t frequency = TAC & 0b11;
-        uint8_t bit_selected = 0;
-        switch (frequency)
+        switch (m_tac & 0b11)
         {
-        case 0b00:
-            bit_selected = 9;
-            break;
-        case 0b01:
-            bit_selected = 3;
-            break;
-        case 0b10:
-            bit_selected = 5;
-            break;
-        case 0b11:
-            bit_selected = 7;
-            break;
+        case 0b00: return 9;
+        case 0b01: return 3;
+        case 0b10: return 5;
+        case 0b11: return 7;
         default:
             DMG_ERROR("Program should never reach this point. Timer frequency selection.");
         }
 
-        return bit_selected;
+        return 0;
     }
 
     void Timer::IncrementTima()
     {
-        ++TIMA;
+        ++m_tima;
 
-        if (TIMA == 0)
+        if (m_tima == 0)
         {
-            overflow_delay = 0;
-            overflow = true;
+            m_overflow = true;
         }
+    }
+
+    void Timer::UpdateSignal()
+    {
+        const bool new_and_result = GetBit(m_div, GetSelectedBit()) & static_cast<int>(IsClockEnabled());
+        if (m_and_result && !new_and_result)
+        {
+            IncrementTima();
+        }
+        m_and_result = new_and_result;
     }
 }
