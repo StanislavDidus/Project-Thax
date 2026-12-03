@@ -9,6 +9,8 @@ namespace dmg
         uint8_t F, A, B, C, D, E, H, L;
         uint16_t PC, SP;
         uint8_t IME;
+
+        // CPU State (0-Normal, 1-Halt, 2-Stop)
         uint8_t CPU_State;
     };
 
@@ -25,15 +27,11 @@ namespace dmg
 
     struct DMGInfo
     {
-        // CPU Registers
-        uint8_t F, A, B, C, D, E, H, L;
-        uint16_t PC, SP;
-
-        // CPU State (0-Normal, 1-Halt, 2-Stop)
-        uint8_t CPU_State;
+        // CPU
+        CPUInfo cpu_info;
 
         // Interrupts
-        uint8_t IF, IE, IME;
+        uint8_t IF, IE;
 
         // Timers
         uint8_t DIV, TIMA, TMA, TAC;

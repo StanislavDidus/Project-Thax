@@ -12,6 +12,9 @@ set(HEADER_FILES
 
 set(SOURCE_FILES
         src/main.cpp
+        src/SST.cpp
+        src/Tests.hpp
+        src/Mooneye.cpp
 )
 
 set(ALL_FILES
@@ -25,4 +28,4 @@ target_include_directories(ThaxTests PRIVATE
         src
 )
 
-target_link_libraries(ThaxTests PUBLIC ThaxCore nlohmann_json::nlohmann_json)
+target_link_libraries(ThaxTests PUBLIC ThaxCore nlohmann_json::nlohmann_json args)

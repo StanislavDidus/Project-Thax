@@ -494,7 +494,7 @@ namespace dmg
     			ImGui::SeparatorText("States");
 
     			std::string cpu_state;
-    			switch(info.CPU_State)
+    			switch(info.cpu_info.CPU_State)
     			{
     			case 0: cpu_state = "NORMAL"; break;
     			case 1: cpu_state = "HALT"; break;
@@ -529,20 +529,21 @@ namespace dmg
     			ImGui::SeparatorText("Registers");
     			ImGui::SeparatorText("CPU Registers");
 
+    			const auto& cpu_info = info.cpu_info;
     			if (ImGui::BeginTable("##anything", 2))
     			{
     				ImGui::TableNextColumn();
-    				PrintRegisterValue("PC: ", info.PC);
-    				PrintRegisterValue("A: ", info.A);
-    				PrintRegisterValue("B: ", info.B);
-    				PrintRegisterValue("D: ", info.D);
-    				PrintRegisterValue("H: ", info.H);
+    				PrintRegisterValue("PC: ", cpu_info.PC);
+    				PrintRegisterValue("A: ", cpu_info.A);
+    				PrintRegisterValue("B: ", cpu_info.B);
+    				PrintRegisterValue("D: ", cpu_info.D);
+    				PrintRegisterValue("H: ", cpu_info.H);
     				ImGui::TableNextColumn();
-    				PrintRegisterValue("SP: ", info.SP);
-    				PrintFRegisterValue(info.F);
-    				PrintRegisterValue("C: ", info.C);
-    				PrintRegisterValue("E: ", info.E);
-    				PrintRegisterValue("L: ", info.L);
+    				PrintRegisterValue("SP: ", cpu_info.SP);
+    				PrintFRegisterValue(cpu_info.F);
+    				PrintRegisterValue("C: ", cpu_info.C);
+    				PrintRegisterValue("E: ", cpu_info.E);
+    				PrintRegisterValue("L: ", cpu_info.L);
     			}
     			ImGui::EndTable();
 
@@ -557,7 +558,7 @@ namespace dmg
     				ImGui::TableNextColumn();
     				PrintRegisterValue("IF: ", info.IF);
     				PrintRegisterValue("IE: ", info.IE);
-    				PrintRegisterValue("*IME: ", info.IME);
+    				PrintRegisterValue("*IME: ", cpu_info.IME);
     				ImGui::TableNextColumn();
     				PrintRegisterValue("P1: ", info.P1);
     				PrintRegisterValue("SB: ", info.SB);
@@ -653,8 +654,8 @@ namespace dmg
 	    	mem_edit.OptShowAscii = false;
 	    	static std::array<uint8_t, 65'536> memory {0};
 
-	    	mem_edit.HighlightMin = register_info.PC;
-	    	mem_edit.HighlightMax = register_info.PC + 1;
+	    	mem_edit.HighlightMin = register_info.cpu_info.PC;
+	    	mem_edit.HighlightMax = register_info.cpu_info.PC + 1;
 	    	mem_edit.HighlightColor = IM_COL32(0, 255, 0, 255);
 
 	    	for (int i = 0; i < 65'536; ++i)

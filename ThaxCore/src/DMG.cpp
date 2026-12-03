@@ -278,20 +278,9 @@ dmg::DMGInfo dmg::DMG::GetDMGInfo() const
     const PPUInfo ppu_info = m_ppu ? m_ppu->GetPPUInfo() : PPUInfo{};
     return DMGInfo
     {
-        .F = cpu_info.F,
-        .A = cpu_info.A,
-        .B = cpu_info.B,
-        .C = cpu_info.C,
-        .D = cpu_info.D,
-        .E = cpu_info.E,
-        .H = cpu_info.H,
-        .L = cpu_info.L,
-        .PC = cpu_info.PC,
-        .SP = cpu_info.SP,
-        .CPU_State = cpu_info.CPU_State,
+        .cpu_info = cpu_info,
         .IF = m_interrupt_controller ? m_interrupt_controller->ReadIF() : static_cast<uint8_t>(0x00),
         .IE = m_interrupt_controller ? m_interrupt_controller->ReadIE() : static_cast<uint8_t>(0x00),
-        .IME = cpu_info.IME,
         .DIV = m_timer ? m_timer->ReadDIV() : static_cast<uint8_t>(0x00),
         .TIMA = m_timer ? m_timer->ReadTIMA() : static_cast<uint8_t>(0x00),
         .TMA = m_timer ? m_timer->ReadTMA() : static_cast<uint8_t>(0x00),

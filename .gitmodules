@@ -16,3 +16,6 @@
 [submodule "ThaxGUI/externals/imgui-filebrowser"]
 	path = ThaxGUI/externals/imgui-filebrowser
 	url = https://github.com/AirGuanZ/imgui-filebrowser.git
+[submodule "ThaxTests/externals/args"]
+	path = ThaxTests/externals/args
+	url = https://github.com/Taywee/args.git

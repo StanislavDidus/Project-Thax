@@ -98,4 +98,4 @@ target_precompile_headers(ThaxCore
     PRIVATE src/Precompiled.hpp
 )
 
-target_link_libraries(ThaxCore spdlog::spdlog)
+target_link_libraries(ThaxCore PUBLIC spdlog::spdlog)

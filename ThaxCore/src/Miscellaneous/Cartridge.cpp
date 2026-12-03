@@ -26,6 +26,10 @@ namespace dmg
         ROM.clear();
 
         std::ifstream file(path, std::ios::binary | std::ios::ate);
+        if (!file)
+        {
+            throw std::runtime_error{"Could not open file for reading."};
+        }
 
         const std::streamsize file_size = file.tellg();
         ROM.resize(std::max(static_cast<unsigned int>(file_size), globals::ROM_0.m_size + globals::ROM_N.m_size));
