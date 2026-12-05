@@ -297,7 +297,7 @@ namespace dmg
         // Initialize File Browser
         ImGuiContext context;
 
-        DMG_INFO("ImGui UI was initialized.");
+    	std::cout << "ImGui UI was initialized." << std::endl;
 
         return context;
     }
@@ -330,7 +330,7 @@ namespace dmg
         ImGui_ImplGlfw_Shutdown();
         ImGui::DestroyContext();
 
-        DMG_INFO("ImGui UI was destroyed.");
+        std::cout << "ImGui UI was destroyed." << std::endl;
     }
 
     template<typename T>
@@ -424,7 +424,7 @@ namespace dmg
     }
     */
 
-	inline void DrawLogs(ImGuiContext& imgui_context)
+	inline void DrawLogs(DMG& dmg, ImGuiContext& imgui_context)
     {
     	if (imgui_context.show_logs)
     	{
@@ -432,7 +432,7 @@ namespace dmg
     		{
     			if (ImGui::Button("Clear"))
     			{
-					Logger::GetLogger().ClearLogs();
+    				dmg.GetLogger().ClearLogs();
     			}
 
     			ImGui::SameLine();
@@ -453,7 +453,7 @@ namespace dmg
     			if (ImGui::Button("Options"))
     				ImGui::OpenPopup("Options");
 
-    			const auto& logs = Logger::GetLogger().GetLogs();
+    			const auto& logs = dmg.GetLogger().GetLogs();
     			for (const auto& log : logs)
     			{
     				switch (log.GetType())

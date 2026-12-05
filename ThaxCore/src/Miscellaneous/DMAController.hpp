@@ -9,7 +9,7 @@ namespace dmg
     class DMAController
     {
     public:
-        DMAController();
+        explicit DMAController(Logger& logger);
         ~DMAController() = default;
 
         void Reset();
@@ -23,9 +23,13 @@ namespace dmg
     private:
         void StartDMATransfer();
 
+        Logger& m_logger;
+
         uint8_t m_data = 0;
         bool m_dma_active = false;
+        bool m_dma_delay = false;
         uint8_t m_dma_progress = 0;
+        uint8_t m_dma_source = 0;
 
         std::weak_ptr<Bus> m_bus {};
     };

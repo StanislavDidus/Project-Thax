@@ -14,7 +14,7 @@ namespace dmg
     class FIFO
     {
     public:
-        explicit FIFO(PPU& ppu);
+        explicit FIFO(Logger& logger, PPU& ppu);
         ~FIFO() = default;
 
         [[nodiscard]] bool CanPush() const;
@@ -38,7 +38,7 @@ namespace dmg
             PixelSource m_source = PixelSource::BG;
         };
 
-        [[nodiscard]] static uint8_t GetColorByID(const AByteRegister& reg, uint8_t id);
+        [[nodiscard]] uint8_t GetColorByID(const AByteRegister& reg, uint8_t id) const;
         [[nodiscard]] uint8_t GetColorFromPalette(const FIFOPixel& pixel) const;
 
         std::array<FIFOPixel, 16> m_pixels {};
@@ -49,5 +49,6 @@ namespace dmg
         bool m_stopped = false;
 
         PPU& m_ppu;
+        Logger& m_logger;
     };
 }

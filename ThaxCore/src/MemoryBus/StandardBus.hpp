@@ -18,6 +18,7 @@ namespace dmg
     {
     public:
         StandardBus(
+            Logger& logger,
             Cartridge& cartridge,
             InterruptController& interrupt_controller,
             Timer& timer,
@@ -32,7 +33,10 @@ namespace dmg
 
         [[nodiscard]] uint8_t Read(uint16_t address) const override;
         void Write(uint16_t address, uint8_t value) override;
+
+        [[nodiscard]] bool IsDmaActive() const override;
     private:
+        Logger& m_logger;
         Cartridge& m_cartridge;
         InterruptController& m_interrupt_controller;
         Timer& m_timer;

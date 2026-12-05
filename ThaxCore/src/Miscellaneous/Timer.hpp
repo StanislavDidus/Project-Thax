@@ -10,7 +10,7 @@ namespace dmg
     class Timer
     {
     public:
-        explicit Timer(InterruptController& interrupt_controller);
+        explicit Timer(Logger& logger, InterruptController& interrupt_controller);
         ~Timer() = default;
 
         void Update();
@@ -46,6 +46,7 @@ namespace dmg
         bool m_overflow = false;
         bool m_reload = false;
 
+        Logger& m_logger;
         InterruptController& m_interrupt_controller;
     };
 }

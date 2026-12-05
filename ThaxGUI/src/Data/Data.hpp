@@ -53,7 +53,7 @@ namespace dmg
     {
         if (!std::filesystem::is_directory(path))
         {
-            DMG_WARN("Trying to load ROMs from not a folder or this folder doesn't exist.");
+            std::cerr << "Trying to load ROMs from not a folder or this folder doesn't exist." << std::endl;
             return nullptr;
         }
 
@@ -110,7 +110,7 @@ namespace dmg
         std::ofstream file{"data/internal/config.txt"};
         if (!file)
         {
-            DMG_ERROR("Could not create config.txt file for writing.");
+            std::cerr << "Could not create config.txt file for writing." << std::endl;
             return;
         }
 

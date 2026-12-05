@@ -9,9 +9,10 @@
 
 namespace dmg
 {
-    PPU::PPU(InterruptController& interrupt_controller, DMAController& dma_controller)
+    PPU::PPU(Logger& logger, InterruptController& interrupt_controller, DMAController& dma_controller)
         : m_interrupt_controller(interrupt_controller)
         , m_dma_controller(dma_controller)
+        , m_logger(logger)
     {
         m_objects.reserve(globals::MAX_OBJECTS);
 
@@ -24,9 +25,6 @@ namespace dmg
             return;
 
         UpdateMode(m_mode);
-
-        if (m_dma_controller.IsActive())
-            m_dma_controller.Update();
 
         if (STAT.Update(m_mode, LYC.Read() == LY.Read()))
         {

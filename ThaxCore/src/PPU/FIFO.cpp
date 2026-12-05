@@ -6,8 +6,9 @@
 
 namespace dmg
 {
-    FIFO::FIFO(PPU& ppu)
-        : m_ppu(ppu)
+    FIFO::FIFO(Logger& logger, PPU& ppu)
+        : m_logger(logger)
+        , m_ppu(ppu)
     {
     }
 
@@ -117,22 +118,14 @@ namespace dmg
         m_stopped = value;
     }
 
-    uint8_t FIFO::GetColorByID(const AByteRegister& reg, const uint8_t id)
+    uint8_t FIFO::GetColorByID(const AByteRegister& reg, const uint8_t id) const
     {
         switch (id & 0b11)
         {
-        case 0:
-            return reg.Read() & 0b11;
-            break;
-        case 1:
-            return (reg.Read() & 0b1100) >> 2;
-            break;
-        case 2:
-            return (reg.Read() & 0b110000) >> 4;
-            break;
-        case 3:
-            return (reg.Read() & 0b11000000) >> 6;
-            break;
+        case 0: return reg.Read() & 0b11;
+        case 1: return (reg.Read() & 0b1100) >> 2;
+        case 2: return (reg.Read() & 0b110000) >> 4;
+        case 3: return (reg.Read() & 0b11000000) >> 6;
         default:
             DMG_ERROR("Program should never reach this point. PaletteRegister::GetColorByID()");
             return -1;

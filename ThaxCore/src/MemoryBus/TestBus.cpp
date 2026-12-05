@@ -15,3 +15,8 @@ void dmg::TestBus::Write(const uint16_t address, const uint8_t value)
 {
     m_data[address] = value;
 }
+
+bool dmg::TestBus::IsDmaActive() const
+{
+    return false;
+}

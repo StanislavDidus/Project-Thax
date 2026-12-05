@@ -13,7 +13,7 @@ namespace dmg
     class Cartridge
     {
     public:
-        Cartridge();
+        Cartridge(Logger& logger);
         ~Cartridge();
 
         void Load(const std::filesystem::path& path);
@@ -49,5 +49,7 @@ namespace dmg
         std::string m_game_name {};
 
         std::unique_ptr<MBC> MBC;
+
+        Logger& m_logger;
     };
 }

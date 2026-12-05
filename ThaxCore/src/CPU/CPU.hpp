@@ -25,7 +25,7 @@ namespace dmg
             STOP,
         };
 
-        explicit CPU(Bus& bus, InterruptController& interrupt_controller, const std::function<void()>& update_system_callback);
+        explicit CPU(Logger& logger, Bus& bus, InterruptController& interrupt_controller, const std::function<void()>& update_system_callback);
 
         void Step();
         void Reset();
@@ -76,6 +76,7 @@ namespace dmg
         ControlUnit m_control_unit {*this};
         InterruptController& m_interrupt_controller;
         Bus& m_bus;
+        Logger& m_logger;
 
         std::function<void()> m_update_system_callback {};
 
@@ -89,7 +90,6 @@ namespace dmg
         bool set_IME_delay = false;
 
         bool halt_bug = false;
-
 
         State m_current_state = State::NORMAL;
 

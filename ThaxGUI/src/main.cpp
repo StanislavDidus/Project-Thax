@@ -104,7 +104,7 @@ int main()
         dmg::DrawMain2(imgui_context, dmg, current_config);
         dmg::DrawLibrary(imgui_context, current_config, dmg, lcd_texture);
         dmg::DrawVRAMViewer(imgui_context, tile_data_texture, bg_tilemap_texture, window_tilemap_texture);
-        dmg::DrawLogs(imgui_context);
+        dmg::DrawLogs(dmg, imgui_context);
         dmg::DrawMemoryWindow(dmg, dmg_info, imgui_context);
         dmg::DrawInfoWindow(dmg_info, dmg, imgui_context);
         dmg::DrawControlWindow(dmg, imgui_context, current_config);
@@ -160,7 +160,7 @@ int main()
 
     dmg::SaveConfig(current_config);
 
-    DMG_INFO("Program finished.");
+    std::cout << "Program finished." << std::endl;
 
 #ifdef _WIN32
     timeEndPeriod(1);

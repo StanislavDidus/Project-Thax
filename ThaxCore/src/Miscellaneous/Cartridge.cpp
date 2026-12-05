@@ -11,7 +11,8 @@
 
 namespace dmg
 {
-    Cartridge::Cartridge()
+    Cartridge::Cartridge(Logger& logger)
+        : m_logger(logger)
     {
         Reset();
     }

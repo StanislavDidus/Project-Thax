@@ -21,7 +21,6 @@ namespace dmg
             return (reg.Read() & 0b11000000) >> 6;
             break;
         default:
-            DMG_ERROR("Program should never reach this point. PaletteRegister::GetColorByID()");
             return -1;
         }
     }

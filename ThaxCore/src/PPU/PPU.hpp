@@ -20,7 +20,7 @@ namespace dmg
     class PPU
     {
     public:
-        explicit PPU(InterruptController& interrupt_controller, DMAController& dma_controller);
+        explicit PPU(Logger& logger, InterruptController& interrupt_controller, DMAController& dma_controller);
         ~PPU() = default;
 
         void Update();
@@ -55,6 +55,7 @@ namespace dmg
 
         InterruptController& m_interrupt_controller;
         DMAController& m_dma_controller;
+        Logger& m_logger;
 
         // IO Registers
         LCDCRegister LCDC {};
@@ -79,7 +80,7 @@ namespace dmg
         // Window
         bool m_y_condition = false;
 
-        FIFO m_fifo {*this};
+        FIFO m_fifo {m_logger, *this};
         PixelFetcher m_pixel_fetcher {*this, m_fifo};
 
         uint32_t fetcher_x = 0;

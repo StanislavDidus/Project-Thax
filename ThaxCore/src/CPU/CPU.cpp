@@ -2,7 +2,7 @@
 
 #include "Precompiled.hpp"
 
-dmg::CPU::CPU(Bus& bus, InterruptController& interrupt_controller, const std::function<void()>& update_system_callback)
+dmg::CPU::CPU(Logger& logger, Bus& bus, InterruptController& interrupt_controller, const std::function<void()>& update_system_callback)
     : AF{A, F}
     , BC{ B, C}
     , DE{ D, E}
@@ -10,6 +10,7 @@ dmg::CPU::CPU(Bus& bus, InterruptController& interrupt_controller, const std::fu
     , m_interrupt_controller(interrupt_controller)
     , m_bus(bus)
     , m_update_system_callback(update_system_callback)
+    , m_logger(logger)
 {
     if constexpr (WRITE_DOCTOR_LOGS)
     {
@@ -206,36 +207,75 @@ uint8_t dmg::CPU::Fetch()
     return ReadMemory(PC++);
 }
 
-void dmg::CPU::Idle()
-{
-    m_update_system_callback();
-    if (m_capture_memory_events)
-        m_memory_events.emplace_back(m_memory_events.back().address, m_memory_events.back().data, false, false);
-    m_cycles += 4;
-
-}
 
 int dmg::CPU::GetCycles() const
 {
     return m_cycles;
 }
 
+void dmg::CPU::Idle()
+{
+    // Update system
+    m_update_system_callback();
+
+    // Capture idle memory event
+    if (m_capture_memory_events)
+        m_memory_events.emplace_back(m_memory_events.back().address, m_memory_events.back().data, false, false);
+
+    // Advance global cycles
+    m_cycles += 4;
+
+}
+
 uint8_t dmg::CPU::ReadMemory(uint16_t address)
 {
+    // Update system
     m_update_system_callback();
-    const uint8_t result = m_bus.Read(address);
+
+    // Read Data
+    uint8_t result;
+    if (m_bus.IsDmaActive() && globals::OAM.Contains(address))
+        result = globals::GARBAGE;
+    else
+        result = m_bus.Read(address);
+    /*
+    else
+    {
+        DMG_WARN("CPU trying to read memory outside of HRAM during DMA transfer.");
+    }
+    */
+
+    // Capture memory read event
     if (m_capture_memory_events)
         m_memory_events.emplace_back(address, m_bus.Read(address), true, false);
+
+    // Advance global cycles
     m_cycles += 4;
+
     return result;
 }
 
 void dmg::CPU::WriteMemory(const uint16_t address, const uint8_t value)
 {
+    // Update system
     m_update_system_callback();
-    m_bus.Write(address, value);
+
+    // Write data
+    //if ((m_bus.IsDmaActive() && globals::HRAM.Contains(address)) || !m_bus.IsDmaActive())
+    if (!(m_bus.IsDmaActive() && globals::OAM.Contains(address)))
+        m_bus.Write(address, value);
+    /*
+    else
+    {
+        DMG_WARN("CPU trying to write memory outside of HRAM during DMA transfer.");
+    }
+    */
+
+    // Capture write event
     if (m_capture_memory_events)
         m_memory_events.emplace_back(address, value, false, true);
+
+    // Advance global cycles
     m_cycles += 4;
 }
 

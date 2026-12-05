@@ -9,6 +9,7 @@
 #include "Miscellaneous/DMAController.hpp"
 
 dmg::StandardBus::StandardBus(
+    Logger& logger,
     Cartridge& cartridge,
     InterruptController& interrupt_controller,
     Timer& timer,
@@ -16,7 +17,8 @@ dmg::StandardBus::StandardBus(
     Joypad& joypad,
     PPU& ppu,
     DMAController& dma_controller)
-    : m_cartridge(cartridge)
+    : m_logger(logger)
+    , m_cartridge(cartridge)
     , m_interrupt_controller(interrupt_controller)
     , m_timer(timer)
     , m_serial_port(serial_port)
@@ -191,4 +193,9 @@ void dmg::StandardBus::Write(const uint16_t address, const uint8_t value)
     {
         m_interrupt_controller.WriteIE(value);
     }
+}
+
+bool dmg::StandardBus::IsDmaActive() const
+{
+    return m_dma_controller.IsActive();
 }

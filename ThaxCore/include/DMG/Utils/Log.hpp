@@ -31,12 +31,6 @@ namespace dmg
         Logger();
         ~Logger() = default;
 
-        static Logger& GetLogger()
-        {
-            static Logger s;
-            return s;
-        }
-
         void ClearLogs();
 
         void PushLog(Log::Type type, const std::string& text);
@@ -47,9 +41,9 @@ namespace dmg
     };
 }
 
-#define DMG_INFO(...)  ::dmg::Logger::GetLogger().PushLog(::dmg::Log::Type::INFO, std::format(__VA_ARGS__))
-#define DMG_WARN(...)  ::dmg::Logger::GetLogger().PushLog(::dmg::Log::Type::WARN, std::format(__VA_ARGS__))
-#define DMG_ERROR(...) ::dmg::Logger::GetLogger().PushLog(::dmg::Log::Type::ERR,  std::format(__VA_ARGS__))
+#define DMG_INFO(...)  m_logger.PushLog(::dmg::Log::Type::INFO, std::format(__VA_ARGS__))
+#define DMG_WARN(...)  m_logger.PushLog(::dmg::Log::Type::WARN, std::format(__VA_ARGS__))
+#define DMG_ERROR(...) m_logger.PushLog(::dmg::Log::Type::ERR,  std::format(__VA_ARGS__))
 
 #ifdef NDEBUG
 #undef DMG_INFO

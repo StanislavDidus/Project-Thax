@@ -3,6 +3,7 @@
 #include "DMG/Utils/Log.hpp"
 
 #define GLFW_INCLUDE_NONE
+#include <iostream>
 #include <glad/glad.h>
 #include "GLFW/glfw3.h"
 
@@ -15,7 +16,7 @@ namespace dmg
 
     inline void error_callback(int error, const char* description)
     {
-        DMG_ERROR("Error happened in Graphics Context: {}", description);
+        std::cerr << "Error happened in Graphics Context: " << description << std::endl;
     }
 
     inline void input_callback(GLFWwindow* window, int key, int scancode, int action, int mods)
@@ -35,7 +36,7 @@ namespace dmg
 
         if (!glfwInit())
         {
-            DMG_ERROR("GLFW Initialization failed.");
+        std::cerr << "GLFW Initialization failed." << std::endl;
             throw std::runtime_error{"GLFW Initialization failed."};
         }
 
@@ -44,7 +45,7 @@ namespace dmg
         GLFWwindow* window = glfwCreateWindow(WINDOW_WIDTH, WINDOW_HEIGHT, TITLE, nullptr, nullptr);
         if (!window)
         {
-            DMG_ERROR("GLFW Window could not be created.");
+            std::cerr << "GLFW Window could not be created" << std::endl;
             throw std::runtime_error{"GLFW Window could not be created."};
         }
 
@@ -53,7 +54,7 @@ namespace dmg
         glfwMakeContextCurrent(window);
         if (!gladLoadGLLoader(reinterpret_cast<GLADloadproc>(glfwGetProcAddress)))
         {
-            DMG_ERROR("Failed to initialize GLFW Context.");
+            std::cerr << "Failed to initialize GLFW Context." << std::endl;
             throw std::runtime_error{"Failed to initialize GLFW Context."};
         }
 
@@ -61,7 +62,7 @@ namespace dmg
 
         glfwSwapInterval(0);
 
-        DMG_INFO("Graphics Context was created.");
+        std::cout << "Graphics context was created." << std::endl;
 
         return graphics_context;
     }
@@ -71,7 +72,7 @@ namespace dmg
         glfwDestroyWindow(graphics_context.window);
         glfwTerminate();
 
-        DMG_INFO("Graphics Context was destroyed.");
+        std::cout << "Graphics Context was destroyed." << std::endl;
     }
 
     struct RGBColor

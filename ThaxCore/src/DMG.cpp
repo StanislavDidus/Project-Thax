@@ -18,14 +18,15 @@ dmg::DMG::DMG(const InitState init_state)
 {
     if (init_state == InitState::STANDARD)
     {
-        m_cartridge = std::make_unique<Cartridge>();
+        m_cartridge = std::make_unique<Cartridge>(m_logger);
         m_interrupt_controller = std::make_unique<InterruptController>();
-        m_timer = std::make_unique<Timer>(*m_interrupt_controller);
+        m_timer = std::make_unique<Timer>(m_logger, *m_interrupt_controller);
         m_serial_port = std::make_unique<SerialPort>(*m_interrupt_controller);
         m_joypad = std::make_unique<Joypad>(*m_interrupt_controller);
-        m_dma_controller = std::make_unique<DMAController>();
-        m_ppu = std::make_unique<PPU>(*m_interrupt_controller, *m_dma_controller);
+        m_dma_controller = std::make_unique<DMAController>(m_logger);
+        m_ppu = std::make_unique<PPU>(m_logger, *m_interrupt_controller, *m_dma_controller);
         m_bus = std::make_shared<StandardBus>(
+            m_logger,
             *m_cartridge,
             *m_interrupt_controller,
             *m_timer,
@@ -35,13 +36,13 @@ dmg::DMG::DMG(const InitState init_state)
             *m_dma_controller
             );
         m_dma_controller->Initialize(m_bus);
-        m_cpu = std::make_unique<CPU>(*m_bus, *m_interrupt_controller, [this]{UpdateSystem();});
+        m_cpu = std::make_unique<CPU>(m_logger, *m_bus, *m_interrupt_controller, [this]{UpdateSystem();});
     }
     else if (init_state == InitState::TEST)
     {
         m_interrupt_controller = std::make_unique<InterruptController>();
         m_bus = std::make_unique<TestBus>();
-        m_cpu = std::make_unique<CPU>(*m_bus, *m_interrupt_controller, [this]{UpdateSystem();});
+        m_cpu = std::make_unique<CPU>(m_logger, *m_bus, *m_interrupt_controller, [this]{UpdateSystem();});
     }
 
     SetState(PlayState::IDLE);
@@ -124,6 +125,8 @@ void dmg::DMG::UpdateSystem()
         m_serial_port->Update();
     if (m_ppu)
         m_ppu->Update();
+    if (m_dma_controller)
+        m_dma_controller->Update();
 }
 
 void dmg::DMG::StepInstruction()
@@ -290,6 +293,16 @@ dmg::DMGInfo dmg::DMG::GetDMGInfo() const
         .SC = m_serial_port ? m_serial_port->ReadSC() : static_cast<uint8_t>(0x00),
         .ppu_info = ppu_info
     };
+}
+
+dmg::Logger& dmg::DMG::GetLogger()
+{
+    return m_logger;
+}
+
+const dmg::Logger& dmg::DMG::GetLogger() const
+{
+    return m_logger;
 }
 
 void dmg::DMG::CaptureSerialOutput(const bool value)

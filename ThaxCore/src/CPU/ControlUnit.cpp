@@ -303,11 +303,11 @@ namespace dmg
         case 0xF4:
         case 0xFC:
         case 0xFD:
-            DMG_WARN("Instruction 0x{:02X} is non-existent.", opcode);
+            //m_cpu.DMG_WARN("Instruction 0x{:02X} is non-existent.", opcode);
             break;
 
         default:
-            DMG_WARN("There is no matching instruction for this opcode: {}", opcode);
+            //m_cpu.DMG_WARN("There is no matching instruction for this opcode: {}", opcode);
             break;
         }
     }
@@ -607,7 +607,7 @@ namespace dmg
             case 0xFF: SET(7, m_cpu.A);            break;  // SET 7, A
 
             default:
-                DMG_WARN("There is no matching instruction for this opcode: CB-{:02X}", opcode);
+                //m_cpu.DMG_WARN("There is no matching instruction for this opcode: CB-{:02X}", opcode);
                 break;
         }
     }

@@ -4,8 +4,9 @@
 
 namespace dmg
 {
-    Timer::Timer(InterruptController& interrupt_controller)
-        : m_interrupt_controller(interrupt_controller)
+    Timer::Timer(Logger& logger, InterruptController& interrupt_controller)
+        : m_logger(logger)
+        , m_interrupt_controller(interrupt_controller)
     {
         Reset();
     }

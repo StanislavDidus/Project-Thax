@@ -3,6 +3,7 @@
 #include "ExternalGlobals.hpp"
 #include "Info.hpp"
 #include "Input.hpp"
+#include "Utils/Log.hpp"
 
 #include <string>
 #include <memory>
@@ -81,6 +82,10 @@ namespace dmg
         void SetRegisters(const CPUInfo& register_info) const;
         [[nodiscard]] DMGInfo GetDMGInfo() const;
 
+        // Logger
+        [[nodiscard]] Logger& GetLogger();
+        [[nodiscard]] const Logger& GetLogger() const;
+
         // Serial output
         void CaptureSerialOutput(bool value);
         [[nodiscard]] std::string GetSerialOutput() const;
@@ -115,6 +120,8 @@ namespace dmg
         uint32_t cycle_accumulator = 0;
         uint32_t cycle_target = T_CYCLES_PER_FRAME;
         uint32_t total_cycles = 0;
+
+        mutable Logger m_logger {};
 
         friend Bus;
     };
