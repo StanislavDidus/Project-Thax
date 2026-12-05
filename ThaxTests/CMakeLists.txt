@@ -15,6 +15,7 @@ set(SOURCE_FILES
         src/SST.cpp
         src/Tests.hpp
         src/Mooneye.cpp
+        src/Blargg.cpp
 )
 
 set(ALL_FILES

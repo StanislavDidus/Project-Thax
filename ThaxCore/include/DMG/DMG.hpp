@@ -81,6 +81,10 @@ namespace dmg
         void SetRegisters(const CPUInfo& register_info) const;
         [[nodiscard]] DMGInfo GetDMGInfo() const;
 
+        // Serial output
+        void CaptureSerialOutput(bool value);
+        [[nodiscard]] std::string GetSerialOutput() const;
+
         // General memory access functions
         void ClearMemory();
         [[nodiscard]] uint8_t ReadMemory(uint16_t address) const;

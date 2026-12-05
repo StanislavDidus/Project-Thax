@@ -292,6 +292,23 @@ dmg::DMGInfo dmg::DMG::GetDMGInfo() const
     };
 }
 
+void dmg::DMG::CaptureSerialOutput(const bool value)
+{
+    if (m_serial_port)
+        m_serial_port->CaptureSerialOutput(value);
+
+    DMG_ERROR("Trying to capture serial output without a serial port.");
+}
+
+std::string dmg::DMG::GetSerialOutput() const
+{
+    if (m_serial_port)
+        return m_serial_port->GetSerialOutput();
+
+    DMG_ERROR("Trying to get serial output without a serial port");
+    return {};
+}
+
 void dmg::DMG::ClearMemory()
 {
     m_bus->Reset();

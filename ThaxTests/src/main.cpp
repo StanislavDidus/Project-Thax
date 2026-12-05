@@ -1,6 +1,7 @@
+#include <thread>
+
 #include "Tests.hpp"
 #include "args.hxx"
-
 
 int main(int argc, char* argv[])
 {
@@ -26,7 +27,7 @@ int main(int argc, char* argv[])
         }
         if (blargg_dir)
         {
-
+            CheckBlargg(blargg_dir.Get());
         }
     }
     catch (const args::Help&)

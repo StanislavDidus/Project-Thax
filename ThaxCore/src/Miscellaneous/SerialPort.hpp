@@ -32,6 +32,10 @@ namespace dmg
                             std::cout << SB;
                     }
 
+                    if (m_capture_serial_output)
+                        if (m_transfer_progress == 0)
+                        m_serial_output += static_cast<char>(SB);
+
                     m_serial_cycles -= TRANSFER_FREQUENCY;
                     constexpr uint8_t income_bit = 0;
                     SB = SB << 1 | income_bit; // Shift out the first bit and add the income bit
@@ -53,6 +57,9 @@ namespace dmg
             SC = 0;
         }
 
+        void CaptureSerialOutput(const bool value) { m_capture_serial_output = value; }
+        [[nodiscard]] const std::string& GetSerialOutput() const { return m_serial_output; }
+
         void WriteSB(const uint8_t value) { SB = value; }
         [[nodiscard]] uint8_t ReadSB() const { return SB; }
 
@@ -71,6 +78,9 @@ namespace dmg
 
         uint8_t SB = 0;
         uint8_t SC = 0;
+
+        bool m_capture_serial_output = false;
+        std::string m_serial_output {};
 
         InterruptController& m_interrupt_controller;
     };

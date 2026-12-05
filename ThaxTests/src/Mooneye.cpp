@@ -2,11 +2,20 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <mutex>
+#include <thread>
 
 #include "DMG/DMG.hpp"
 
 using namespace dmg;
 using namespace std::filesystem;
+
+static std::vector<std::thread> threads;
+
+static int global_id = 0;
+static int current_id = 0;
+static std::mutex mtx {};
+static std::condition_variable cv {};
 
 static bool CheckFailCondition(const DMG& dmg)
 {
@@ -38,8 +47,9 @@ static bool CheckStall(const std::chrono::time_point<std::chrono::system_clock>&
     return static_cast<float>(duration.count()) > stall_time;
 }
 
-static void RunMooneyeTest(const path& file)
+static void RunMooneyeTest(const path& file, int id)
 {
+    static std::mutex m;
     DMG dmg {};
     dmg.LoadROM(file);
 
@@ -48,6 +58,9 @@ static void RunMooneyeTest(const path& file)
     {
         dmg.StepInstruction();
     } while (!CheckFailCondition(dmg) && !CheckSuccessCondition(dmg) && !CheckStall(now));
+
+    std::unique_lock<std::mutex> lock(mtx);
+    cv.wait(lock, [id]{return id == current_id; });
 
     if (CheckFailCondition(dmg))
     {
@@ -61,6 +74,9 @@ static void RunMooneyeTest(const path& file)
     {
         std::cerr << file.filename().string() << " - Stalled" << std::endl;
     }
+
+    current_id++;
+    cv.notify_all();
 }
 
 static void ScanDirectory(const path& root)
@@ -69,11 +85,14 @@ static void ScanDirectory(const path& root)
     {
         if (file.path().extension() == ".gb" && !is_directory(file))
         {
-            RunMooneyeTest(file);
+            //RunMooneyeTest(file);
+            std::thread t {RunMooneyeTest, file, global_id++};
+            threads.push_back(std::move(t));
         }
 
         if (is_directory(file))
         {
+            //std::cout << "----- Folder: " << file.path().filename() << " -----" << std::endl;
             ScanDirectory(file.path());
         }
     }
@@ -88,4 +107,11 @@ void CheckMooneye(const path& path)
     }
 
     ScanDirectory(path);
+
+    for (auto& t : threads)
+    {
+        t.join();
+    }
+
+    std::cout << "Finished Mooneye tests" << std::endl;
 }
