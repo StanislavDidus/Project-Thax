@@ -17,15 +17,17 @@ namespace dmg
     }
     void DMAController::Reset()
     {
-        m_data = 0;
-        m_dma_active = false;
-        m_dma_delay = false;
-        m_dma_progress = 0;
+        m_data = 0xFF;
+        m_active = false;
+        m_delay = false;
+        m_start = false;
+        m_source = 0;
+        m_progress = 0;
     }
 
     bool DMAController::IsActive() const
     {
-        return m_dma_active;
+        return m_active;
     }
 
     void DMAController::Write(const uint8_t value)
@@ -41,23 +43,30 @@ namespace dmg
 
     void DMAController::StartDMATransfer()
     {
-        m_dma_delay = true;
+        m_delay = true;
     }
 
     void DMAController::Update()
     {
-        if (m_dma_delay)
+        if (m_delay)
         {
-            m_dma_delay = false;
-            m_dma_active = true;
-            m_dma_progress = 0;
-            m_dma_source = m_data;
-            if (m_dma_source == 0xFE) m_dma_source = 0xDE;
-            if (m_dma_source == 0xFF) m_dma_source = 0xDF;
-            return;
+            m_delay = false;
+            m_start = true;
+        }
+        else
+        {
+            if (m_start)
+            {
+                m_start = false;
+                m_active = true;
+                m_progress = 0;
+                m_source = m_data;
+                if (m_source == 0xFE) m_source = 0xDE;
+                if (m_source == 0xFF) m_source = 0xDF;
+            }
         }
 
-        if (!m_dma_active) return;
+        if (!m_active) return;
 
         constexpr uint16_t destination = 0xFE00;
         constexpr uint8_t size = 160;
@@ -65,9 +74,9 @@ namespace dmg
         if (m_bus.expired()) return;
         const auto bus = m_bus.lock();
 
-        const uint8_t data = bus->Read(m_dma_source * 0x100 + m_dma_progress);
-        bus->Write(destination + m_dma_progress, data);
-        m_dma_progress++;
-        if(m_dma_progress == size) m_dma_active = false;
+        const uint8_t data = bus->Read(m_source * 0x100 + m_progress);
+        bus->Write(destination + m_progress, data);
+        m_progress++;
+        if(m_progress == size) m_active = false;
     }
 }

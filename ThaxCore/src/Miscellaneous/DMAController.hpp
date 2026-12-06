@@ -26,10 +26,11 @@ namespace dmg
         Logger& m_logger;
 
         uint8_t m_data = 0;
-        bool m_dma_active = false;
-        bool m_dma_delay = false;
-        uint8_t m_dma_progress = 0;
-        uint8_t m_dma_source = 0;
+        bool m_active = false;
+        bool m_delay = false;
+        bool m_start = false;
+        uint8_t m_progress = 0;
+        uint8_t m_source = 0;
 
         std::weak_ptr<Bus> m_bus {};
     };

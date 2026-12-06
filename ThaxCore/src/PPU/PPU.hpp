@@ -64,7 +64,7 @@ namespace dmg
         ByteRegister SCX {};
         ByteRegister LY {};
         ByteRegister LYC {};
-        ByteRegister BGP {};
+        ByteRegister BGP {0xFC};
         ByteRegister OBP0 {};
         ByteRegister OBP1 {};
         ByteRegister WY {};

@@ -48,7 +48,9 @@ namespace dmg
 
     void FIFO::PushObjectPixels(const uint8_t low, const uint8_t high, const Object& object)
     {
-        for (int i = 0; i < 8; ++i)
+        int cutoff = 0;
+        if (object.GetXPosition() < 8) cutoff = 8 - object.GetXPosition();
+        for (int i = cutoff, target = 0; i < 8; ++i, ++target)
         {
             const int bit = object.IsXFlipped() ? i : 7 - i;
             const auto color_id = static_cast<uint8_t>((GetBit(high, bit) << 1) | GetBit(low, bit));
@@ -58,7 +60,7 @@ namespace dmg
                 .m_source = object.GetPalette() == ObjectPalette::OBP0 ? PixelSource::OBP0 : PixelSource::OBP1
             };
 
-            FIFOPixel& p1 = m_pixels[i];
+            FIFOPixel& p1 = m_pixels[target];
 
             if (object.GetPriority() && p1.m_source == PixelSource::BG && p1.m_color != 0) continue;
             if (p2.m_color == 0) continue;
@@ -93,6 +95,11 @@ namespace dmg
         }
 
         return false;
+    }
+
+    void FIFO::SetDiscardPixels(const int value)
+    {
+        m_discard_pixels = value;
     }
 
     void FIFO::Reset()

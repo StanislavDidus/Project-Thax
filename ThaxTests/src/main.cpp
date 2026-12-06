@@ -11,15 +11,22 @@ int main(int argc, char* argv[])
     args::ValueFlag<std::string> sst_dir(arguments, "path", "", {"sst-dir"});
     args::ValueFlag<std::string> mooneye_dir(arguments, "path", "", {"mooneye-dir"});
     args::ValueFlag<std::string> blargg_dir(arguments, "path", "", {"blargg-dir"});
+    args::ValueFlag<std::string> bootrom_dir(arguments, "path", "", {"bootrom-dir"});
     args::HelpFlag h(arguments, "help", "help", {'h', "help"});
 
     try
     {
         parser.ParseCLI(argc, argv);
 
+        std::optional<std::filesystem::path> bootrom = std::nullopt;
+        if (bootrom_dir)
+        {
+            bootrom = bootrom_dir.Get();
+        }
+
         if (mooneye_dir)
         {
-            CheckMooneye(mooneye_dir.Get());
+            CheckMooneye(bootrom, mooneye_dir.Get());
         }
         if (sst_dir)
         {

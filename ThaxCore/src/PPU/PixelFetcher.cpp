@@ -89,6 +89,11 @@ namespace dmg
         RestartState();
     }
 
+    bool PixelFetcher::IsInsideWindow() const
+    {
+        return m_inside_window;
+    }
+
     PixelFetcherState PixelFetcher::GetState() const
     {
         return m_state;
@@ -150,20 +155,17 @@ namespace dmg
 
     void PixelFetcher::PushObject()
     {
-        if (m_fifo.GetSize() >= 8)
-        {
-            m_fifo.PushObjectPixels(m_tile_low, m_tile_high,  m_object_fetch.m_object);
-            RestartState();
+        m_fifo.PushObjectPixels(m_tile_low, m_tile_high,  m_object_fetch.m_object);
+        RestartState();
 
-            if (const auto object = m_ppu.GetObject())
-            {
-                m_ppu.m_pixel_fetcher.FetchObject(object.value());
-            }
-            else
-            {
-                m_current_fetch_type = FetchType::TILE;
-                m_ppu.m_fifo.SetStop(false);
-            }
+        if (const auto object = m_ppu.GetObject())
+        {
+            m_ppu.m_pixel_fetcher.FetchObject(object.value());
+        }
+        else
+        {
+            m_current_fetch_type = FetchType::TILE;
+            m_ppu.m_fifo.SetStop(false);
         }
     }
 

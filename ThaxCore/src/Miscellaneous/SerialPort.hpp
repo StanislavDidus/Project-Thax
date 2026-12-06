@@ -54,7 +54,7 @@ namespace dmg
         void Reset()
         {
             SB = 0;
-            SC = 0;
+            SC = 0x7E;
         }
 
         void CaptureSerialOutput(const bool value) { m_capture_serial_output = value; }

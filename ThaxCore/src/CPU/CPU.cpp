@@ -234,6 +234,7 @@ uint8_t dmg::CPU::ReadMemory(uint16_t address)
 
     // Read Data
     uint8_t result;
+
     if (m_bus.IsDmaActive() && globals::OAM.Contains(address))
         result = globals::GARBAGE;
     else

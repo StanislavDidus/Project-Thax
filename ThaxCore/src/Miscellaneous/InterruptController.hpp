@@ -18,7 +18,7 @@ namespace dmg
 
         void Reset()
         {
-            IF = 0;
+            IF = 0xE1;
             IE = 0;
         }
 
@@ -75,7 +75,7 @@ namespace dmg
         static constexpr uint8_t Serial = 0b1000;
         static constexpr uint8_t Joypad = 0b10000;
     private:
-        uint8_t IF;
-        uint8_t IE;
+        uint8_t IF = 0;
+        uint8_t IE = 0;
     };
 }

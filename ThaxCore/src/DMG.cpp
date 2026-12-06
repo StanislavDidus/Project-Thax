@@ -136,7 +136,7 @@ void dmg::DMG::StepInstruction()
         m_cpu->Idle();
         total_cycles += 4;
         return;
-    };
+    }
 
     m_cpu->ResetCycles();
 

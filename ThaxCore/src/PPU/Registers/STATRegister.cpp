@@ -16,6 +16,27 @@ namespace dmg
 
     bool STATRegister::Update(PPUMode mode, bool lcyly)
     {
+        // Update bit 2 of STAT
+        SetBit(m_data, 2, lcyly);
+
+        // Update bit 0 and 1 of STAT
+        switch (mode)
+        {
+        case PPUMode::NONE:
+        case PPUMode::HBLANK:
+            m_data = (m_data & 0xFC) | 0b00;
+            break;
+        case PPUMode::VBLANK:
+            m_data = (m_data & 0xFC) | 0b01;
+            break;
+        case PPUMode::OAM_SCAN:
+            m_data = (m_data & 0xFC) | 0b10;
+            break;
+        case PPUMode::DRAWING_PIXELS:
+            m_data = (m_data & 0xFC) | 0b11;
+            break;
+        }
+
         const bool line =
         (IsLYCIntSelect()   && lcyly) ||
         (IsMode2InSelect()  && mode == PPUMode::OAM_SCAN) ||

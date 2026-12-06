@@ -145,13 +145,13 @@ namespace dmg
         fetcher_x = 0;
         fetcher_y = 0;
 
-        LCDC.Write(0x00);
-        STAT.Write(0x00);
+        LCDC.Write(0x91);
+        STAT.Write(0x85);
         SCY.Write(0x00);
         SCX.Write(0x00);
-        LY.Write(0x00);
+        LY.Write(0x91);
         LYC.Write(0x00);
-        BGP.Write(0x00);
+        BGP.Write(0xFC);
         OBP0.Write(0x00);
         OBP1.Write(0x00);
         WY.Write(0x00);
@@ -308,20 +308,24 @@ namespace dmg
                 for (int i = 0; i < 4; ++i)
                 {
                     m_pixel_fetcher.Step();
-                    if (m_fifo.SendPixelToLCD(m_lcd))
+                    m_fifo.SendPixelToLCD(m_lcd);
+
+                    if (WX.Read() < 7 && m_y_condition && LCDC.IsWindowEnabled() && !m_pixel_fetcher.IsInsideWindow())
                     {
-                        if (m_fifo.GetXCounter() == WX.Read() && m_y_condition && LCDC.IsWindowEnabled())
-                        {
-                            m_fifo.Clear();
-                            m_pixel_fetcher.StartWindow();
-                        }
-                        if (LCDC.AreObjectsEnabled())
-                        {
-                            if (auto object = GetObject())
-                            {
-                                m_fetch_object = object;
-                            }
-                        }
+                        m_fifo.Clear();
+                        m_fifo.SetDiscardPixels(7 - WX.Read());
+                        m_pixel_fetcher.StartWindow();
+                    }
+                    if (m_fifo.GetXCounter() == WX.Read() && m_y_condition && LCDC.IsWindowEnabled() && !m_pixel_fetcher.IsInsideWindow())
+                    {
+                        m_fifo.Clear();
+                        m_fifo.SetDiscardPixels(0);
+                        m_pixel_fetcher.StartWindow();
+                    }
+
+                    if (LCDC.AreObjectsEnabled() && !m_fetch_object)
+                    {
+                        m_fetch_object = GetObject();
                     }
 
                     if (m_fetch_object.has_value() && m_fifo.GetSize() >= 8)
@@ -458,7 +462,7 @@ namespace dmg
         return Tile{static_cast<uint16_t>(globals::TILE_BLOCK_2.m_start + offset)};
     }
 
-    Tile PPU::GetObjectTile(const uint32_t index) const
+    Tile PPU::GetObjectTile(uint32_t index) const
     {
         return Tile{static_cast<uint16_t>(globals::TILE_BLOCK_0.m_start + index * 16)};
     }

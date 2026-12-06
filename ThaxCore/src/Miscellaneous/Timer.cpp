@@ -35,7 +35,7 @@ namespace dmg
         m_div = 0xABCC;
         m_tima = 0;
         m_tma = 0;
-        m_tac = 0;
+        m_tac = 0xF8;
         m_and_result = false;
         m_overflow = false;
         m_reload = false;

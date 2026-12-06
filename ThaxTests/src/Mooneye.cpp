@@ -17,6 +17,8 @@ static int current_id = 0;
 static std::mutex mtx {};
 static std::condition_variable cv {};
 
+static std::optional<path> bootrom_path = std::nullopt;
+
 static bool CheckFailCondition(const DMG& dmg)
 {
     const CPUInfo info = dmg.GetDMGInfo().cpu_info;
@@ -41,7 +43,7 @@ static bool CheckSuccessCondition(const DMG& dmg)
 
 static bool CheckStall(const std::chrono::time_point<std::chrono::system_clock>& start)
 {
-    static constexpr float stall_time = 5.0f;
+    static constexpr float stall_time = 30.0f;
     const auto end = std::chrono::system_clock::now();
     const auto duration = std::chrono::floor<std::chrono::seconds>(end - start);
     return static_cast<float>(duration.count()) > stall_time;
@@ -52,6 +54,10 @@ static void RunMooneyeTest(const path& file, int id)
     static std::mutex m;
     DMG dmg {};
     dmg.LoadROM(file);
+    m.lock();
+    if (bootrom_path)
+        dmg.LoadBootrom(bootrom_path.value());
+    m.unlock();
 
     auto now = std::chrono::system_clock::now();
     do
@@ -98,8 +104,10 @@ static void ScanDirectory(const path& root)
     }
 }
 
-void CheckMooneye(const path& path)
+void CheckMooneye(const std::optional<path>& bootrom, const path& path)
 {
+    bootrom_path = bootrom;
+
     if (!is_directory(path))
     {
         std::cerr << "Given path to mooneye test does not lead to a directory: " << path << std::endl;
