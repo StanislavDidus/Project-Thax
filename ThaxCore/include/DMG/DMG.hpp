@@ -7,11 +7,7 @@
 
 #include <string>
 #include <memory>
-
-namespace std::filesystem
-{
-    class path;
-}
+#include <filesystem>
 
 namespace dmg
 {

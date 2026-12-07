@@ -87,10 +87,10 @@ namespace dmg
     {
         std::array<uint8_t, N * 3> rgb;
 
-        static RGBColor c00 = {.r = 155, .g = 188, .b = 15};
-        static RGBColor c01 = {.r = 139, .g = 172, .b = 15};
-        static RGBColor c10 = {.r = 48,  .g = 98,  .b = 48};
-        static RGBColor c11 = {.r = 15,  .g = 56,  .b = 15};
+        static RGBColor c00 = {.r = 162, .g = 180, .b = 30};
+        static RGBColor c01 = {.r = 104, .g = 135, .b = 30};
+        static RGBColor c10 = {.r = 71,  .g = 115,  .b = 30};
+        static RGBColor c11 = {.r = 46,  .g = 95,  .b = 30};
 
         for (int i = 0; i < buffer.size(); ++i)
         {
