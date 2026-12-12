@@ -113,6 +113,13 @@ namespace dmg
 
     void ControlUnit::EI()
     {
+        // Fixes a bug where multiple EI in a sequence do not let
+        // an interrupt to fire
+        if (!m_cpu.set_IME_delay && m_cpu.set_IME)
+        {
+            return;
+        }
+
         m_cpu.set_IME = true;
         m_cpu.set_IME_delay = true;
     }

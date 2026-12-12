@@ -48,6 +48,9 @@ namespace dmg
 
     void DMAController::Update()
     {
+        if (m_active && m_progress == 160)
+            m_active = false;
+
         if (m_delay)
         {
             m_delay = false;
@@ -69,7 +72,6 @@ namespace dmg
         if (!m_active) return;
 
         constexpr uint16_t destination = 0xFE00;
-        constexpr uint8_t size = 160;
 
         if (m_bus.expired()) return;
         const auto bus = m_bus.lock();
@@ -77,6 +79,5 @@ namespace dmg
         const uint8_t data = bus->Read(m_source * 0x100 + m_progress);
         bus->Write(destination + m_progress, data);
         m_progress++;
-        if(m_progress == size) m_active = false;
     }
 }

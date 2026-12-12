@@ -15,6 +15,8 @@ static std::vector<std::thread> threads;
 
 static int global_id = 0;
 static int current_id = 0;
+static int tests_passed = 0;
+static int tests_total = 0;
 static std::mutex mtx {};
 static std::condition_variable cv {};
 
@@ -75,6 +77,7 @@ static void RunMooneyeTest(const path& file, int id)
     }
     else if (CheckSuccessCondition(dmg))
     {
+        tests_passed++;
         std::cout << file.filename().string() << " - Passed" << std::endl;
     }
     else if (CheckStall(now))
@@ -83,6 +86,7 @@ static void RunMooneyeTest(const path& file, int id)
     }
 
     current_id++;
+    tests_total++;
     cv.notify_all();
 }
 
@@ -122,5 +126,6 @@ void CheckMooneye(const std::optional<path>& bootrom, const path& path)
         t.join();
     }
 
+    std::cout << "Tests passed: " << tests_passed << "/" << tests_total << std::endl;
     std::cout << "Finished Mooneye tests" << std::endl;
 }

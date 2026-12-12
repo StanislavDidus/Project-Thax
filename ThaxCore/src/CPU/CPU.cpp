@@ -87,13 +87,13 @@ void dmg::CPU::Reset()
     PC.WriteWord(0x0100);
     SP.WriteWord(0xFFFE);
     A.Write(0x01);
-    F.Write(0xB0);
-    B.Write(0x00);
+    F.Write(0x00);
+    B.Write(0xFF);
     C.Write(0x13);
     D.Write(0x00);
-    E.Write(0xD8);
-    H.Write(0x01);
-    L.Write(0x4D);
+    E.Write(0xC1);
+    H.Write(0x84);
+    L.Write(0x03);
 
     m_cycles = 0;
 
@@ -115,26 +115,35 @@ void dmg::CPU::StartFromBootrom()
 
 bool dmg::CPU::HandleInterrupts()
 {
-    if (IME)
+    if (IME && m_interrupt_controller.IsInterruptPending())
     {
-        auto result = m_interrupt_controller.GetPendingInterrupt();
-        if (result.has_value())
+        // M1-2
+        Idle();
+        Idle();
+
+        // M3
+        WriteMemory(--SP, PC.ReadHigh());
+
+        // IE cancel
+        // See if any interrupt is pending since the memory write
+        // could have modified the value of EI
+        auto new_result = m_interrupt_controller.GetPendingInterrupt();
+        bool reset_pc = true;
+        if (new_result.has_value())
         {
-            IME = false;
-            m_interrupt_controller.ResetIF(result.value());
+            m_interrupt_controller.ResetIF(new_result.value());
+            reset_pc = false;
+        }
 
-            // M1-2
-            Idle();
-            Idle();
+        // M4
+        WriteMemory(--SP, PC.ReadLow());
 
-            // M3-4
-            WriteMemory(--SP, PC.ReadHigh());
-            WriteMemory(--SP, PC.ReadLow());
+        // M5
+        Idle();
 
-            // M5
-            Idle();
-
-            switch (result.value())
+        if (!reset_pc)
+        {
+            switch (new_result.value())
             {
             case InterruptController::VBLANK: // VBLANK
                 PC.WriteWord(0x40);
@@ -155,9 +164,15 @@ bool dmg::CPU::HandleInterrupts()
                 PC.WriteWord(0);
                 break;
             }
-
-            return true;
         }
+        else
+        {
+            PC.WriteWord(0);
+        }
+
+        IME = false;
+
+        return true;
     }
 
     return false;

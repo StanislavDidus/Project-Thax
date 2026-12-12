@@ -77,7 +77,7 @@ namespace dmg
         uint32_t m_serial_cycles = 0;
 
         uint8_t SB = 0;
-        uint8_t SC = 0;
+        uint8_t SC = 0x7E;
 
         bool m_capture_serial_output = false;
         std::string m_serial_output {};
