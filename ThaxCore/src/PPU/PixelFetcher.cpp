@@ -89,6 +89,11 @@ namespace dmg
         RestartState();
     }
 
+    bool PixelFetcher::IsFetchingObject() const
+    {
+        return m_current_fetch_type == FetchType::OBJECT;
+    }
+
     bool PixelFetcher::IsInsideWindow() const
     {
         return m_inside_window;

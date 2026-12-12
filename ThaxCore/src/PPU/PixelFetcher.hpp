@@ -25,6 +25,7 @@ namespace dmg
         void StartWindow();
         void Reset();
 
+        [[nodiscard]] bool IsFetchingObject() const;
         [[nodiscard]] bool IsInsideWindow() const;
 
         [[nodiscard]] PixelFetcherState GetState() const;

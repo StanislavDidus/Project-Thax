@@ -323,7 +323,7 @@ namespace dmg
                         m_pixel_fetcher.StartWindow();
                     }
 
-                    if (LCDC.AreObjectsEnabled() && !m_fetch_object)
+                    if (LCDC.AreObjectsEnabled() && !m_fetch_object && !m_pixel_fetcher.IsFetchingObject())
                     {
                         m_fetch_object = GetObject();
                     }
@@ -442,7 +442,7 @@ namespace dmg
     {
         for (auto& object : m_objects)
         {
-            if (object.GetXPosition() - globals::OBJECT_X_OFFSET <= m_fifo.GetXCounter() - 7 && !object.IsFetched())
+            if (object.GetXPosition() - globals::OBJECT_X_OFFSET <= m_fifo.GetXCounter() - globals::LX_START && !object.IsFetched())
             {
                 object.SetFetched();
                 return object;
