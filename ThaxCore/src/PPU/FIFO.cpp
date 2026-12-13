@@ -117,7 +117,6 @@ namespace dmg
     {
         Clear();
         m_scanline_progress = globals::LX_START;
-        m_discard_pixels = m_ppu.SCX.Read() % globals::TILE_WIDTH;
     }
 
     void FIFO::SetStop(const bool value)

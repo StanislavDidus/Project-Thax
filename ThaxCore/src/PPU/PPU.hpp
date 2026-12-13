@@ -47,6 +47,8 @@ namespace dmg
         void ExitMode(PPUMode mode);
         void ProgressMode();
 
+        void ApplyDotPenalty(int dots);
+
         void FindObjectsOnScanline();
         [[nodiscard]] std::optional<Object> GetObject();
 
@@ -82,6 +84,8 @@ namespace dmg
 
         FIFO m_fifo {m_logger, *this};
         PixelFetcher m_pixel_fetcher {*this, m_fifo};
+
+        int m_penalty_dots = 0;
 
         uint32_t fetcher_x = 0;
         uint32_t fetcher_y = 0;

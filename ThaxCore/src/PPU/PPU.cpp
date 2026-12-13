@@ -24,11 +24,16 @@ namespace dmg
         if (!LCDC.IsLCDEnabled())
             return;
 
-        UpdateMode(m_mode);
-
-        if (STAT.Update(m_mode, LYC.Read() == LY.Read()))
+        for (int i = 0; i < 4; ++i)
         {
-            m_interrupt_controller.SetIF(InterruptController::LCD);
+            UpdateMode(m_mode);
+
+            ProgressMode();
+
+            if (STAT.Update(m_mode, LYC.Read() == LY.Read()))
+            {
+                m_interrupt_controller.SetIF(InterruptController::LCD);
+            }
         }
     }
 
@@ -280,13 +285,18 @@ namespace dmg
             FindObjectsOnScanline();
             break;
         case PPUMode::DRAWING_PIXELS:
-            m_pixel_fetcher.StartScanline();
-            m_fifo.StartScanline();
+            {
+                m_pixel_fetcher.StartScanline();
+                m_fifo.StartScanline();
 
-            if (LY.Read() == WY.Read())
-                m_y_condition = true;
+                const int discard_pixels = SCX.Read() % globals::TILE_WIDTH;
+                m_fifo.SetDiscardPixels(discard_pixels);
+                ApplyDotPenalty(discard_pixels);
 
-            break;
+                if (LY.Read() == WY.Read())
+                    m_y_condition = true;
+                break;
+            }
         case PPUMode::NONE:
             break;
         }
@@ -305,43 +315,46 @@ namespace dmg
             break;
         case PPUMode::DRAWING_PIXELS:
             {
-                for (int i = 0; i < 4; ++i)
+                if (m_penalty_dots > 0)
                 {
-                    m_pixel_fetcher.Step();
-                    m_fifo.SendPixelToLCD(m_lcd);
+                    m_penalty_dots--;
+                    return;
+                }
 
-                    if (WX.Read() < 7 && m_y_condition && LCDC.IsWindowEnabled() && !m_pixel_fetcher.IsInsideWindow())
-                    {
-                        m_fifo.Clear();
-                        m_fifo.SetDiscardPixels(7 - WX.Read());
-                        m_pixel_fetcher.StartWindow();
-                    }
-                    if (m_fifo.GetXCounter() == WX.Read() && m_y_condition && LCDC.IsWindowEnabled() && !m_pixel_fetcher.IsInsideWindow())
-                    {
-                        m_fifo.Clear();
-                        m_fifo.SetDiscardPixels(0);
-                        m_pixel_fetcher.StartWindow();
-                    }
+                m_pixel_fetcher.Step();
+                m_fifo.SendPixelToLCD(m_lcd);
 
-                    if (LCDC.AreObjectsEnabled() && !m_fetch_object && !m_pixel_fetcher.IsFetchingObject())
-                    {
-                        m_fetch_object = GetObject();
-                    }
+                if (WX.Read() < 7 && m_y_condition && LCDC.IsWindowEnabled() && !m_pixel_fetcher.IsInsideWindow())
+                {
+                    m_fifo.Clear();
+                    m_fifo.SetDiscardPixels(7 - WX.Read());
+                    m_pixel_fetcher.StartWindow();
+                }
+                if (m_fifo.GetXCounter() == WX.Read() && m_y_condition && LCDC.IsWindowEnabled() && !m_pixel_fetcher.IsInsideWindow())
+                {
+                    m_fifo.Clear();
+                    m_fifo.SetDiscardPixels(0);
+                    m_pixel_fetcher.StartWindow();
+                }
 
-                    if (m_fetch_object.has_value() && m_fifo.GetSize() >= 8)
-                    {
-                        m_pixel_fetcher.FetchObject(m_fetch_object.value());
-                        m_fetch_object = std::nullopt;
-                    }
+                if (LCDC.AreObjectsEnabled() && !m_fetch_object && !m_pixel_fetcher.IsFetchingObject())
+                {
+                    m_fetch_object = GetObject();
+                }
 
-                    if (m_fifo.IsScanlineDone())
-                    {
-                        m_hblank_length = globals::HBLANK_LENGTH - (m_current_cycles - globals::DRAWING_PIXELS_LENGTH);
+                if (m_fetch_object.has_value() && m_fifo.GetSize() >= 8)
+                {
+                    m_pixel_fetcher.FetchObject(m_fetch_object.value());
+                    m_fetch_object = std::nullopt;
+                }
 
-                        m_current_cycles = 0;
-                        SetMode(PPUMode::HBLANK);
-                        break;
-                    }
+                if (m_fifo.IsScanlineDone())
+                {
+                    m_hblank_length = globals::HBLANK_LENGTH - (m_current_cycles - globals::DRAWING_PIXELS_LENGTH);
+
+                    m_current_cycles = 0;
+                    SetMode(PPUMode::HBLANK);
+                    break;
                 }
 
             }
@@ -349,8 +362,6 @@ namespace dmg
         case PPUMode::NONE:
             break;
         }
-
-        ProgressMode();
     }
 
     void PPU::ExitMode(const PPUMode mode)
@@ -374,7 +385,7 @@ namespace dmg
 
     void PPU::ProgressMode()
     {
-        m_current_cycles += 4;
+        m_current_cycles += 1;
 
         switch (m_mode)
         {
@@ -413,6 +424,11 @@ namespace dmg
             break;
         default: ;
         }
+    }
+
+    void PPU::ApplyDotPenalty(const int dots)
+    {
+        m_penalty_dots += dots;
     }
 
     void PPU::FindObjectsOnScanline()
