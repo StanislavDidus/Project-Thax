@@ -60,7 +60,8 @@ int main()
         }
     }
 
-    while (!glfwWindowShouldClose(graphics_context.window))
+    bool is_open = true;
+    while (is_open)
     {
         glfwPollEvents();
 
@@ -92,6 +93,7 @@ int main()
 
         //ImGui::DockSpaceOverViewport();
         dmg::DMGInfo dmg_info = dmg.GetDMGInfo();
+        dmg::CartridgeInfo cartridge_info = dmg_info.cartridge_info.value();
 
         /*
         dmg::DrawAssetWindow(tile_data_texture);
@@ -101,7 +103,7 @@ int main()
         dmg::DrawMemoryWindow(dmg, dmg_info);
         dmg::DrawMain(dmg, imgui_context, current_config);
         */
-        dmg::DrawMain2(imgui_context, dmg, current_config);
+        dmg::DrawMain2(imgui_context, graphics_context, dmg, current_config);
         dmg::DrawLibrary(imgui_context, current_config, dmg, lcd_texture);
         dmg::DrawVRAMViewer(imgui_context, tile_data_texture, bg_tilemap_texture, window_tilemap_texture);
         dmg::DrawLogs(dmg, imgui_context);
@@ -110,13 +112,53 @@ int main()
         dmg::DrawControlWindow(dmg, imgui_context, current_config);
         ImGui::ShowDemoWindow();
 
+        if (glfwWindowShouldClose(graphics_context.window))
+        {
+            if (dmg.GetState() == dmg::DMG::PlayState::PLAY || dmg.GetState() == dmg::DMG::PlayState::PAUSE)
+            {
+                ImGui::OpenPopup("Close application");
+
+                if (ImGui::BeginPopupModal("Close application", nullptr))
+                {
+                    ImGui::TextWrapped("Are you sure you want to exit this application? \nYour changes will be saved.");
+
+                    static bool save_state = false;
+                    ImGui::Checkbox("Save current game state?", &save_state);
+
+                    if (ImGui::Button("OK", ImVec2(120, 0)))
+                    {
+                        if (save_state) dmg.SaveStateFast();
+                        ImGui::CloseCurrentPopup();
+                        is_open = false;
+                    }
+                    ImGui::SetItemDefaultFocus();
+                    ImGui::SameLine();
+                    if (ImGui::Button("Cancel", ImVec2(120, 0)))
+                    {
+                        ImGui::CloseCurrentPopup();
+                        glfwSetWindowShouldClose(graphics_context.window, false);
+                    }
+                    ImGui::EndPopup();
+                }
+            }
+            else
+            {
+                is_open = false;
+            }
+        }
+
         std::stringstream ss;
         ss << dmg::TITLE;
-        std::string game_name = dmg.GetGameName();
-        if (!game_name.empty())
+        std::optional<std::string> game_name = cartridge_info.game_name;
+        ss << " - ";
+        if (game_name.has_value())
         {
-            ss << " - ";
-            ss << dmg.GetGameName();
+            //ss << dmg.GetGameName().value();
+            ss << game_name.value();
+        }
+        else
+        {
+            ss << "Empty Cartridge";
         }
         glfwSetWindowTitle(graphics_context.window, ss.str().c_str());
 

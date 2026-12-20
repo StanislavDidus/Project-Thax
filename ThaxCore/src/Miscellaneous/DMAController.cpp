@@ -36,6 +36,11 @@ namespace dmg
         StartDMATransfer();
     }
 
+    void DMAController::WriteDontStartTransfer(const uint8_t value)
+    {
+        m_data = value;
+    }
+
     uint8_t DMAController::Read() const
     {
         return m_data;

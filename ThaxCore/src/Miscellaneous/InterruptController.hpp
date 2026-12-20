@@ -3,71 +3,33 @@
 #include <cstdint>
 #include <optional>
 
-#include "../Utils/Math.hpp"
+#include "DMG/Info.hpp"
 
 namespace dmg
 {
     class InterruptController
     {
     public:
-        InterruptController()
-        {
-            Reset();
-        }
+        InterruptController();
         ~InterruptController() = default;
 
-        void Reset()
-        {
-            IF = 0xE1;
-            IE = 0;
-        }
+        void Reset();
 
-        void WriteIF(const uint8_t value)
-        {
-            IF = value;
-        }
-        void WriteIE(const uint8_t value)
-        {
-            IE = value;
-        }
+        void WriteIF(uint8_t value);
+        void WriteIE(uint8_t value);
 
-        [[nodiscard]] uint8_t ReadIF() const
-        {
-            // Lower 5 bits represent interrupts, other 3 always return 1
-            return IF | 0b11100000;
-        }
-        [[nodiscard]] uint8_t ReadIE() const
-        {
-            return IE;
-        }
+        [[nodiscard]] uint8_t ReadIF() const;
+        [[nodiscard]] uint8_t ReadIE() const;
 
-        void SetIF(const uint8_t value)
-        {
-            IF |= value;
-        }
+        void SetIF(uint8_t value);
 
-        void ResetIF(const uint8_t value)
-        {
-            IF &= ~value;
-        }
+        void ResetIF(uint8_t value);
 
-        [[nodiscard]] std::optional<uint8_t> GetPendingInterrupt() const
-        {
-            for (int i = 0; i < 5; ++i)
-            {
-                if (GetBit(IF, i) && GetBit(IE, i))
-                {
-                    return 1 << i;
-                }
-            }
+        [[nodiscard]] std::optional<uint8_t> GetPendingInterrupt() const;
 
-            return std::nullopt;
-        }
+        [[nodiscard]] bool IsInterruptPending() const;
 
-        [[nodiscard]] bool IsInterruptPending() const
-        {
-            return IF & IE & 0x1F;
-        }
+        [[nodiscard]] InterruptControllerInfo GetInterruptControllerInfo() const;
 
         static constexpr uint8_t VBLANK = 0b1;
         static constexpr uint8_t LCD    = 0b10;

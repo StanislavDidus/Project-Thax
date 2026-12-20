@@ -27,19 +27,12 @@ namespace dmg
         m_select = 0x30;
     }
 
-    uint8_t Joypad::Read()
+    uint8_t Joypad::Read() const
     {
         uint8_t low = 0x0F;
         if (!(m_select & 0x10)) low &= m_dpad;
         if (!(m_select & 0x20)) low &= m_buttons;
         uint8_t result =  0xC0 | m_select | low;
-
-        /*
-        std::cout << "-------------------" << std::endl;
-        std::cout << "select: " << +m_select << std::endl;
-        std::cout << "dpad: " << +m_dpad << std::endl;
-        std::cout << "buttons: " << +m_buttons << std::endl;
-        */
 
         return result;
     }
@@ -53,12 +46,20 @@ namespace dmg
             m_interrupt_controller.SetIF(InterruptController::Joypad);
     }
 
+    JoypadInfo Joypad::GetJoypadInfo() const
+    {
+        return JoypadInfo
+        {
+            .P1 = Read()
+        };
+    }
+
     void Joypad::KeyChanged(const JoypadButton button, const bool pressed)
     {
         const uint8_t before = Read() & 0x0F;
 
-        uint8_t* group = nullptr;
-        uint8_t mask = 0;
+        uint8_t* group;
+        uint8_t mask;
         switch (button)
         {
         case JoypadButton::DPAD_RIGHT: group = &m_dpad;    mask = 0x01; break;

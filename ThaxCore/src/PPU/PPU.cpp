@@ -237,24 +237,27 @@ namespace dmg
 
     PPUInfo PPU::GetPPUInfo() const
     {
-        return PPUInfo
-        {
-            .LCDC = LCDC.Read(),
-            .STAT = STAT.Read(),
-            .SCY = SCY.Read(),
-            .SCX = SCX.Read(),
-            .LY = LY.Read(),
-            .LYC = LYC.Read(),
-            .WX = WX.Read(),
-            .WY = WY.Read(),
-            .DMA = m_dma_controller.Read(),
-            .BGP = BGP.Read(),
-            .OBP0 = OBP0.Read(),
-            .OBP1 = OBP1.Read(),
-            .ppu_mode = m_mode,
-            .pixel_fetcher_state = m_pixel_fetcher.GetState(),
-            .fifo_pixels = m_fifo.GetSize()
-        };
+        PPUInfo ppu_info;
+
+        ppu_info.LCDC = LCDC.Read();
+        ppu_info.STAT = STAT.Read();
+        ppu_info.SCY = SCY.Read();
+        ppu_info.SCX = SCX.Read();
+        ppu_info.LY = LY.Read();
+        ppu_info.LYC = LYC.Read();
+        ppu_info.WX = WX.Read();
+        ppu_info.WY = WY.Read();
+        ppu_info.DMA = m_dma_controller.Read();
+        ppu_info.BGP = BGP.Read();
+        ppu_info.OBP0 = OBP0.Read();
+        ppu_info.OBP1 = OBP1.Read();
+        ppu_info.ppu_mode = m_mode;
+        ppu_info.pixel_fetcher_state = m_pixel_fetcher.GetState();
+        ppu_info.fifo_pixels = m_fifo.GetSize();
+        ppu_info.vram = VRAM;
+        ppu_info.oam = OAM;
+
+        return ppu_info;
     }
 
     void PPU::SetMode(const PPUMode mode)

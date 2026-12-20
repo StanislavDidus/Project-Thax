@@ -17,7 +17,6 @@ namespace dmg
         std::vector<std::unique_ptr<ROMEntry>> children;
         bool is_directory = false;
         bool closed_directory = false;
-        bool is_favorite = false;
     };
 
     struct Config

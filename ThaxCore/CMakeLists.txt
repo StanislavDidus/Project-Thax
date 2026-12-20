@@ -50,6 +50,8 @@ set(HEADER_FILES
         src/Miscellaneous/MBC/MBC3.hpp
         src/Miscellaneous/MBC/MBC5.hpp
         include/DMG/Input.hpp
+        src/StateLoader/StateLoader.hpp
+        src/StateLoader/IOHelpers.hpp
 )
 
 set(SOURCE_FILES
@@ -80,6 +82,10 @@ set(SOURCE_FILES
         src/Miscellaneous/MBC/MBC5.cpp
         src/MemoryBus/StandardBus.cpp
         src/MemoryBus/TestBus.cpp
+        src/StateLoader/StateLoader.cpp
+        src/Miscellaneous/SerialPort.cpp
+        src/StateLoader/WriteState.cpp
+        src/StateLoader/ReadState.cpp
 )
 
 set(ALL_FILES

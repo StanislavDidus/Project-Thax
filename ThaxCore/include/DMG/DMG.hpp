@@ -11,6 +11,7 @@
 
 namespace dmg
 {
+    class StateLoader;
     constexpr uint32_t T_CYCLES_PER_SECOND = 4'194'304;
     constexpr uint32_t M_CYCLES_PER_SECOND = 1'048'576;
     constexpr uint32_t T_CYCLES_PER_FRAME = 70'221;
@@ -65,14 +66,15 @@ namespace dmg
 
         [[nodiscard]] PlayState GetState() const { return m_play_state; }
 
+        // Saving and loading states
+        void LoadState(const std::filesystem::path& state_path);
+        void SaveStateFast() const;
+
         // Screen rendering and tile data
         [[nodiscard]] const globals::LCD_BUFFER& GetLCDBuffer() const;
         [[nodiscard]] globals::TILE_DATA_BUFFER GetTileDataBuffer() const;
         [[nodiscard]] globals::TILEMAP_BUFFER GetBGTilemapBuffer() const;
         [[nodiscard]] globals::TILEMAP_BUFFER GetWindowTilemapBuffer() const;
-
-        // Game data
-        [[nodiscard]] std::string GetGameName() const;
 
         // General info about registers
         void SetRegisters(const CPUInfo& register_info) const;
@@ -100,6 +102,9 @@ namespace dmg
 
         void UpdateSystem();
 
+        void LoadStateImpl(const std::filesystem::path& path);
+        void SaveStateImpl(const std::filesystem::path& path) const;
+
         std::unique_ptr<Cartridge> m_cartridge {};
         std::unique_ptr<Timer> m_timer {};
         std::unique_ptr<SerialPort> m_serial_port {};
@@ -110,12 +115,12 @@ namespace dmg
         std::unique_ptr<CPU> m_cpu {};
         std::unique_ptr<PPU> m_ppu {};
 
+        std::unique_ptr<StateLoader> m_state_loader {};
+
         PlayState m_play_state = PlayState::NONE;
         InitState m_init_state = InitState::STANDARD;
 
-        uint32_t cycle_accumulator = 0;
-        uint32_t cycle_target = T_CYCLES_PER_FRAME;
-        uint32_t total_cycles = 0;
+        uint32_t m_cycles = 0;
 
         mutable Logger m_logger {};
 

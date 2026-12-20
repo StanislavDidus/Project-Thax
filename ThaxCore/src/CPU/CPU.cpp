@@ -9,8 +9,8 @@ dmg::CPU::CPU(Logger& logger, Bus& bus, InterruptController& interrupt_controlle
     , HL{H, L}
     , m_interrupt_controller(interrupt_controller)
     , m_bus(bus)
-    , m_update_system_callback(update_system_callback)
     , m_logger(logger)
+    , m_update_system_callback(update_system_callback)
 {
     if constexpr (WRITE_DOCTOR_LOGS)
     {
@@ -32,6 +32,8 @@ void dmg::CPU::SetRegisters(const CPUInfo& register_info)
     F.Write(register_info.F);
     H.Write(register_info.H);
     L.Write(register_info.L);
+    IME = register_info.IME;
+    m_current_state = static_cast<State>(register_info.CPU_State);
 }
 
 void dmg::CPU::ResetCycles()

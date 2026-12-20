@@ -16,8 +16,10 @@ namespace dmg
 
         void Reset();
 
-        [[nodiscard]] uint8_t Read();
+        [[nodiscard]] uint8_t Read() const;
         void Write(uint8_t value);
+
+        [[nodiscard]] JoypadInfo GetJoypadInfo() const;
     private:
         uint8_t m_dpad = 0;
         uint8_t m_buttons = 0;

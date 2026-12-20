@@ -115,13 +115,28 @@ namespace dmg
         }
         else if (globals::MBC1_BANKING_MODE_SELECT.Contains(address))
         {
-            if (latch_clock == 0 && value == 1)
+            if (m_latch_clock == 0 && value == 1)
             {
                 m_rtc = GetNowRTC() - m_rtc_base;
             }
 
-            latch_clock = value;
+            m_latch_clock = value;
         }
+    }
+
+    std::string MBC3::GetName() const
+    {
+        return "MBC3";
+    }
+
+    std::vector<MBCRegister> MBC3::GetRegisters() const
+    {
+        std::vector<MBCRegister> mbc_registers {};
+        mbc_registers.emplace_back(0x0000, m_ram_enabled ? 0x0A : 0x00);
+        mbc_registers.emplace_back(0x2000, m_rom_bank);
+        mbc_registers.emplace_back(0x4000, m_ram_bank_number);
+        mbc_registers.emplace_back(0x6000, m_latch_clock);
+        return mbc_registers;
     }
 
     RTC MBC3::GetNowRTC() const

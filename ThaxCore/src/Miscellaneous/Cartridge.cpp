@@ -17,9 +17,7 @@ namespace dmg
         Reset();
     }
 
-    Cartridge::~Cartridge()
-    {
-    }
+    Cartridge::~Cartridge() = default;
 
     void Cartridge::Load(const std::filesystem::path& path)
     {
@@ -44,13 +42,11 @@ namespace dmg
             throw std::runtime_error{"Failed to ream from a file"};
         }
 
-        static int title_length = 16;
-        for (int i = 0x134; i <= 0x134 + title_length; ++i)
-            m_game_name += static_cast<char>(ROM[i]);
-
-        ResizeROM();
-        ResizeRAM();
+        ROM.resize(static_cast<size_t>(GetROMSize()));
+        RAM.resize(static_cast<size_t>(GetRAMSize()));
         CreateMBC();
+
+        m_is_rom_loaded = true;
 
         DMG_INFO("ROM loaded: {}", path.filename().string());
     }
@@ -75,7 +71,7 @@ namespace dmg
 
         if (file.bad())
         {
-            throw std::runtime_error{"Failed to ream from a file"};
+            throw std::runtime_error{"Failed to read from a file"};
         }
 
         m_bootrom_mapped = true;
@@ -97,12 +93,22 @@ namespace dmg
         RAM.resize(globals::EXTERNAL_RAM.m_size);
 
         m_bootrom_mapped = false;
-        m_is_ram_enabled = true;
+        m_is_rom_loaded = false;
         m_rom_bank = 1;
         m_ram_bank = 1;
         m_banking_mode = 0;
+    }
 
-        m_game_name = "";
+    bool Cartridge::IsROMLoaded() const
+    {
+        return m_is_rom_loaded;
+    }
+
+    uint8_t Cartridge::GetBootromRegisterValue() const
+    {
+        if (m_bootrom_mapped) return 0x00;
+
+        return 0x01;
     }
 
     uint8_t Cartridge::ReadROM(const uint16_t address) const
@@ -110,35 +116,74 @@ namespace dmg
         if (address < 0x100 && m_bootrom_mapped)
             return BOOTROM[address];
 
-        if (MBC)
-            return MBC->ReadROM(address);
+        if (m_mbc)
+            return m_mbc->ReadROM(address);
 
         return globals::GARBAGE;
     }
 
     void Cartridge::WriteROM(const uint16_t address, const uint8_t value)
     {
-        if (MBC)
-            MBC->WriteROM(address, value);
+        if (m_mbc)
+            m_mbc->WriteROM(address, value);
     }
 
     uint8_t Cartridge::ReadRAM(const uint16_t address) const
     {
-        if (MBC)
-            return MBC->ReadRAM(address);
+        if (m_mbc)
+            return m_mbc->ReadRAM(address);
 
         return globals::GARBAGE;
     }
 
     void Cartridge::WriteRAM(const uint16_t address, const uint8_t value)
     {
-        if (MBC)
-            MBC->WriteRAM(address, value);
+        if (m_mbc)
+            m_mbc->WriteRAM(address, value);
     }
 
-    const std::string& Cartridge::GetGameName() const
+    void Cartridge::SetRAM(const std::span<uint8_t> data)
     {
-        return m_game_name;
+        for (int i = 0; i < std::min(data.size(), RAM.size()); ++i)
+        {
+            RAM[i] = data[i];
+        }
+    }
+
+    CartridgeInfo Cartridge::GetCartridgeInfo() const
+    {
+        CartridgeInfo cartridge_info;
+
+        for (int i = 0x134, j = 0; i <= 0x134 + 16; ++i, ++j)
+            cartridge_info.game_name[j] += static_cast<char>(ROM[i]);
+        cartridge_info.global_checksum = GetChecksum();
+        if (m_mbc)
+        {
+            cartridge_info.mbc_type = m_mbc->GetName() + m_mbc->GetComponents();
+            cartridge_info.mbc_registers = m_mbc->GetRegisters();
+        }
+        else
+            cartridge_info.mbc_type = "-";
+        cartridge_info.rom = ROM;
+        cartridge_info.ram = RAM;
+
+        return cartridge_info;
+    }
+
+    std::array<char, 16> Cartridge::GetGameName() const
+    {
+        std::array<char, 16> game_name {};
+
+        for (int i = 0x134, j = 0; i <= 0x134 + 15; ++i, ++j)
+            game_name[j] += static_cast<char>(ROM[i]);
+        return game_name;
+    }
+
+    uint16_t Cartridge::GetChecksum() const
+    {
+        uint16_t checksum = ROM[0x14E] << 8;
+        checksum |= ROM[0x14F];
+        return checksum;
     }
 
     void Cartridge::CreateMBC()
@@ -146,97 +191,93 @@ namespace dmg
         switch (static_cast<CARTRIDGE_TYPE>(ROM[0x147]))
         {
         case CARTRIDGE_TYPE::ROM_ONLY:
-            MBC = std::make_unique<NOMBC>(ROM, RAM);
+            m_mbc = std::make_unique<NOMBC>(ROM, RAM);
             break;
         case CARTRIDGE_TYPE::MBC1:
-            MBC = std::make_unique<MBC1>(ROM, RAM, MBC::C_NONE);
+            m_mbc = std::make_unique<MBC1>(ROM, RAM, MBC::C_NONE);
             break;
         case CARTRIDGE_TYPE::MBC1_RAM:
-            MBC = std::make_unique<MBC1>(ROM, RAM, MBC::C_RAM);
+            m_mbc = std::make_unique<MBC1>(ROM, RAM, MBC::C_RAM);
             break;
         case CARTRIDGE_TYPE::MBC1_RAM_BATTERY:
-            MBC = std::make_unique<MBC1>(ROM, RAM, MBC::C_RAM | MBC::C_BATTERY);
+            m_mbc = std::make_unique<MBC1>(ROM, RAM, MBC::C_RAM | MBC::C_BATTERY);
             break;
         case CARTRIDGE_TYPE::MBC2:
-            MBC = std::make_unique<MBC2>(ROM, RAM, MBC::C_NONE);
+            m_mbc = std::make_unique<MBC2>(ROM, RAM, MBC::C_NONE);
             break;
         case CARTRIDGE_TYPE::MBC2_BATTERY:
-            MBC = std::make_unique<MBC2>(ROM, RAM, MBC::C_BATTERY);
+            m_mbc = std::make_unique<MBC2>(ROM, RAM, MBC::C_BATTERY);
             break;
         case CARTRIDGE_TYPE::MBC3_TIMER_BATTERY:
-            MBC = std::make_unique<MBC3>(ROM, RAM, MBC::C_TIMER | MBC::C_BATTERY);
+            m_mbc = std::make_unique<MBC3>(ROM, RAM, MBC::C_TIMER | MBC::C_BATTERY);
             break;
         case CARTRIDGE_TYPE::MBC3_TIMER_RAM_BATTERY:
-            MBC = std::make_unique<MBC3>(ROM, RAM, MBC::C_TIMER | MBC::C_RAM | MBC::C_BATTERY);
+            m_mbc = std::make_unique<MBC3>(ROM, RAM, MBC::C_TIMER | MBC::C_RAM | MBC::C_BATTERY);
             break;
         case CARTRIDGE_TYPE::MBC3:
-            MBC = std::make_unique<MBC3>(ROM, RAM, MBC::C_NONE);
+            m_mbc = std::make_unique<MBC3>(ROM, RAM, MBC::C_NONE);
             break;
         case CARTRIDGE_TYPE::MBC3_RAM:
-            MBC = std::make_unique<MBC3>(ROM, RAM, MBC::C_RAM);
+            m_mbc = std::make_unique<MBC3>(ROM, RAM, MBC::C_RAM);
             break;
         case CARTRIDGE_TYPE::MBC3_RAM_BATTERY:
-            MBC = std::make_unique<MBC3>(ROM, RAM, MBC::C_RAM | MBC::C_BATTERY);
+            m_mbc = std::make_unique<MBC3>(ROM, RAM, MBC::C_RAM | MBC::C_BATTERY);
             break;
         case CARTRIDGE_TYPE::MBC5:
-            MBC = std::make_unique<MBC5>(ROM, RAM, MBC::C_NONE);
+            m_mbc = std::make_unique<MBC5>(ROM, RAM, MBC::C_NONE);
             break;
         case CARTRIDGE_TYPE::MBC5_RAM:
-            MBC = std::make_unique<MBC5>(ROM, RAM, MBC::C_RAM);
+            m_mbc = std::make_unique<MBC5>(ROM, RAM, MBC::C_RAM);
             break;
         case CARTRIDGE_TYPE::MBC5_RAM_BATTERY:
-            MBC = std::make_unique<MBC5>(ROM, RAM, MBC::C_RAM | MBC::C_BATTERY);
+            m_mbc = std::make_unique<MBC5>(ROM, RAM, MBC::C_RAM | MBC::C_BATTERY);
             break;
         case CARTRIDGE_TYPE::MBC5_RUMBLE:
-            MBC = std::make_unique<MBC5>(ROM, RAM, MBC::C_RUMBLE);
+            m_mbc = std::make_unique<MBC5>(ROM, RAM, MBC::C_RUMBLE);
             break;
         case CARTRIDGE_TYPE::MBC5_RUMBLE_RAM:
-            MBC = std::make_unique<MBC5>(ROM, RAM, MBC::C_RUMBLE | MBC::C_RAM);
+            m_mbc = std::make_unique<MBC5>(ROM, RAM, MBC::C_RUMBLE | MBC::C_RAM);
             break;
         case CARTRIDGE_TYPE::MBC5_RUMBLE_RAM_BATTERY:
-            MBC = std::make_unique<MBC5>(ROM, RAM, MBC::C_RUMBLE | MBC::C_RAM | MBC::C_BATTERY);
+            m_mbc = std::make_unique<MBC5>(ROM, RAM, MBC::C_RUMBLE | MBC::C_RAM | MBC::C_BATTERY);
             break;
 
         default: DMG_ERROR("This MBC type is not supported.") ;
         }
     }
 
-    void Cartridge::ResizeROM()
+    byte Cartridge::GetROMSize() const
     {
-        byte rom_size {0_b};
-
         switch (static_cast<ROM_SIZE>(ROM[0x148]))
         {
-        case ROM_SIZE::BANKS_2:   rom_size = byte{32_kib};  break;
-        case ROM_SIZE::BANKS_4:   rom_size = byte{64_kib};  break;
-        case ROM_SIZE::BANKS_8:   rom_size = byte{128_kib}; break;
-        case ROM_SIZE::BANKS_16:  rom_size = byte{256_kib}; break;
-        case ROM_SIZE::BANKS_32:  rom_size = byte{512_kib}; break;
-        case ROM_SIZE::BANKS_64:  rom_size = byte{1_mib};   break;
-        case ROM_SIZE::BANKS_128: rom_size = byte{2_mib};   break;
-        case ROM_SIZE::BANKS_256: rom_size = byte{4_mib};   break;
-        case ROM_SIZE::BANKS_512: rom_size = byte{8_mib};   break;
+        case ROM_SIZE::BANKS_2:   return byte{32_kib};
+        case ROM_SIZE::BANKS_4:   return byte{64_kib};
+        case ROM_SIZE::BANKS_8:   return byte{128_kib};
+        case ROM_SIZE::BANKS_16:  return byte{256_kib};
+        case ROM_SIZE::BANKS_32:  return byte{512_kib};
+        case ROM_SIZE::BANKS_64:  return byte{1_mib};
+        case ROM_SIZE::BANKS_128: return byte{2_mib};
+        case ROM_SIZE::BANKS_256: return byte{4_mib};
+        case ROM_SIZE::BANKS_512: return byte{8_mib};
         default: DMG_ERROR("Unknown rom size");
         }
 
-        ROM.resize(static_cast<size_t>(rom_size));
+        return byte{0_b};
 
     }
 
-    void Cartridge::ResizeRAM()
+    byte Cartridge::GetRAMSize() const
     {
-        byte ram_size {0_b};
-
         switch (static_cast<RAM_SIZE>(ROM[0x149]))
         {
-        case RAM_SIZE::NO_RAM:   ram_size = byte{0_b};     break;
-        case RAM_SIZE::BANK_1:   ram_size = byte{8_kib};   break;
-        case RAM_SIZE::BANK_4:   ram_size = byte{32_kib};  break;
-        case RAM_SIZE::BANK_8:   ram_size = byte{64_kib};  break;
-        case RAM_SIZE::BANK_16:  ram_size = byte{128_kib}; break;
+        case RAM_SIZE::NO_RAM:   return byte{0_b};
+        case RAM_SIZE::BANK_1:   return byte{8_kib};
+        case RAM_SIZE::BANK_4:   return byte{32_kib};
+        case RAM_SIZE::BANK_8:   return byte{64_kib};
+        case RAM_SIZE::BANK_16:  return byte{128_kib};
         default: DMG_ERROR("Unknown ram size");
         }
 
-        RAM.resize(static_cast<size_t>(ram_size));
+        return byte{0_b};
     }
 }

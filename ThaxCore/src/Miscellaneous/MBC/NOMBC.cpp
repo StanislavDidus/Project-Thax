@@ -25,4 +25,13 @@ namespace dmg
         return globals::GARBAGE;
     }
 
+    std::string NOMBC::GetName() const
+    {
+        return "NOMBC";
+    }
+
+    std::vector<MBCRegister> NOMBC::GetRegisters() const
+    {
+        return {};
+    }
 }

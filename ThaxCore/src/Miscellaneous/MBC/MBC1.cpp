@@ -90,6 +90,21 @@ namespace dmg
         return globals::GARBAGE;
     }
 
+    std::string MBC1::GetName() const
+    {
+        return "MBC1";
+    }
+
+    std::vector<MBCRegister> MBC1::GetRegisters() const
+    {
+        std::vector<MBCRegister> mbc_registers {};
+        mbc_registers.emplace_back(0x0000, m_ram_enabled ? 0x0A : 0x00);
+        mbc_registers.emplace_back(0x2000, m_bank1);
+        mbc_registers.emplace_back(0x4000, m_bank2);
+        mbc_registers.emplace_back(0x6000, m_mode);
+        return mbc_registers;
+    }
+
     void MBC1::SetBank1(const int value)
     {
         uint8_t five_bit_register = value & 0x1F;

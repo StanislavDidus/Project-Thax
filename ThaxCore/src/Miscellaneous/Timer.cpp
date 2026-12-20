@@ -17,7 +17,7 @@ namespace dmg
 
         if (m_overflow)
         {
-            m_tima = m_tma;
+            TIMA = TMA;
             m_interrupt_controller.SetIF(InterruptController::Timer);
             m_overflow = false;
             m_reload = true;
@@ -25,17 +25,17 @@ namespace dmg
 
         for (int i = 0; i < 4; ++i)
         {
-            m_div++;
+            DIV++;
             UpdateSignal();
         }
     }
 
     void Timer::Reset()
     {
-        m_div = 0xABCC;
-        m_tima = 0;
-        m_tma = 0;
-        m_tac = 0xF8;
+        DIV = 0xABCC;
+        TIMA = 0;
+        TMA = 0;
+        TAC = 0xF8;
         m_and_result = false;
         m_overflow = false;
         m_reload = false;
@@ -45,20 +45,31 @@ namespace dmg
     {
         if (m_reload) return;
 
-        m_tima = value;
+        TIMA = value;
         m_overflow = false;
     }
 
     void Timer::WriteTMA(const uint8_t value)
     {
-        m_tma = value;
+        TMA = value;
 
-        if (m_reload) m_tima = m_tma;
+        if (m_reload) TIMA = TMA;
+    }
+
+    TimerInfo Timer::GetTimerInfo() const
+    {
+        return TimerInfo
+        {
+            .DIV = ReadDIV(),
+            .TIMA = ReadTIMA(),
+            .TMA = ReadTMA(),
+            .TAC = ReadTAC(),
+        };
     }
 
     uint8_t Timer::GetSelectedBit() const
     {
-        switch (m_tac & 0b11)
+        switch (TAC & 0b11)
         {
         case 0b00: return 9;
         case 0b01: return 3;
@@ -73,9 +84,9 @@ namespace dmg
 
     void Timer::IncrementTima()
     {
-        ++m_tima;
+        ++TIMA;
 
-        if (m_tima == 0)
+        if (TIMA == 0)
         {
             m_overflow = true;
         }
@@ -83,7 +94,7 @@ namespace dmg
 
     void Timer::UpdateSignal()
     {
-        const bool new_and_result = GetBit(m_div, GetSelectedBit()) & static_cast<int>(IsClockEnabled());
+        const bool new_and_result = GetBit(DIV, GetSelectedBit()) & static_cast<int>(IsClockEnabled());
         if (m_and_result && !new_and_result)
         {
             IncrementTima();

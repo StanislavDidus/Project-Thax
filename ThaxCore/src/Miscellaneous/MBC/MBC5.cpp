@@ -66,4 +66,19 @@ namespace dmg
 
         return RAM[address + m_ram_bank * globals::EXTERNAL_RAM.m_size];
     }
+
+    std::string MBC5::GetName() const
+    {
+        return "MBC5";
+    }
+
+    std::vector<MBCRegister> MBC5::GetRegisters() const
+    {
+        std::vector<MBCRegister> mbc_registers {};
+        mbc_registers.emplace_back(0x0000, m_ram_enabled ? 0x0A : 0x00);
+        mbc_registers.emplace_back(0x2000, m_bank1);
+        mbc_registers.emplace_back(0x3000, m_bank2);
+        mbc_registers.emplace_back(0x4000, m_ram_bank);
+        return mbc_registers;
+    }
 }

@@ -58,4 +58,17 @@ namespace dmg
 
         return 0xF0 | (m_half_ram[address & 0x1FF] & 0xF);
     }
+
+    std::string MBC2::GetName() const
+    {
+        return "MBC2";
+    }
+
+    std::vector<MBCRegister> MBC2::GetRegisters() const
+    {
+        std::vector<MBCRegister> mbc_registers {};
+        mbc_registers.emplace_back(0x0000, m_ram_enabled ? 0x0A : 0x00);
+        mbc_registers.emplace_back(0x0080, m_rom_bank);
+        return mbc_registers;
+    }
 }

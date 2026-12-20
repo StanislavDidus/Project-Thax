@@ -27,12 +27,14 @@ namespace dmg
     struct ImGuiContext
     {
         std::unique_ptr<ROMEntry> root_entry = nullptr;
+    	std::filesystem::path state_path {};
 
     	bool show_vram_viewer = false;
     	bool show_memory_layout = false;
     	bool show_register_info = false;
     	bool show_control_menu = false;
     	bool show_logs = false;
+    	bool open_load_save_state = false;
     };
 
     class FileBrowser
@@ -40,10 +42,40 @@ namespace dmg
     public:
         FileBrowser(std::optional<ImGuiFileBrowserFlags_> flags, const std::string& title, const std::vector<std::string>& filters)
         {
-            m_file_browser = ImGui::FileBrowser{flags.value()};
+        	if (flags.has_value())
+				m_file_browser = ImGui::FileBrowser{flags.value()};
             m_file_browser.SetTitle(title);
             m_file_browser.SetTypeFilters(filters);
         }
+    	~FileBrowser() = default;
+
+    	void Open()
+        {
+	        m_file_browser.Open();
+        }
+
+    	void Display()
+    	{
+    		m_file_browser.Display();
+    	}
+
+
+    	[[nodiscard]] bool HasSelected() const
+    	{
+    		return m_file_browser.HasSelected();
+    	}
+
+    	[[nodiscard]] std::filesystem::path GetSelected() const
+    	{
+    		return m_file_browser.GetSelected();
+    	}
+
+    	void ClearSelected()
+    	{
+    		m_file_browser.ClearSelected();
+    	}
+
+    private:
         ImGui::FileBrowser m_file_browser;
     };
 
@@ -487,6 +519,14 @@ namespace dmg
 
     inline void DrawInfoWindow(const DMGInfo& info, const DMG& dmg, ImGuiContext& imgui_context)
     {
+		const auto& cpu_info = info.cpu_info;
+		const auto& ppu_info = info.ppu_info;
+		const auto& timer_info = info.timer_info;
+    	const auto& interrupt_controller_info = info.interrupt_controller_info;
+    	const auto& serial_port_info = info.serial_port_info;
+    	const auto& joypad_info = info.joypad_info;
+    	const auto& cartridge_info = info.cartridge_info;
+
     	if (imgui_context.show_register_info)
     	{
     		if (ImGui::Begin("Info", &imgui_context.show_register_info))
@@ -494,7 +534,7 @@ namespace dmg
     			ImGui::SeparatorText("States");
 
     			std::string cpu_state;
-    			switch(info.cpu_info.CPU_State)
+    			switch (cpu_info.CPU_State)
     			{
     			case 0: cpu_state = "NORMAL"; break;
     			case 1: cpu_state = "HALT"; break;
@@ -504,7 +544,7 @@ namespace dmg
     			ImGui::Text("CPU State: %s", cpu_state.c_str());
 
     			std::string ppu_state;
-    			switch(info.ppu_info.ppu_mode)
+    			switch(ppu_info->ppu_mode)
     			{
     			case PPUMode::HBLANK: ppu_state = "MODE0"; break;
     			case PPUMode::VBLANK: ppu_state = "MODE1"; break;
@@ -515,7 +555,7 @@ namespace dmg
     			ImGui::Text("PPU State: %s", ppu_state.c_str());
 
     			std::string pixel_fetcher_state;
-    			switch (info.ppu_info.pixel_fetcher_state)
+    			switch (ppu_info->pixel_fetcher_state)
     			{
     			case PixelFetcherState::GET_TILE_DATA: pixel_fetcher_state = "GET_TILE_DATA"; break;
     			case PixelFetcherState::GET_TILE_DATA_LOW: pixel_fetcher_state = "GET_TILE_DATA_LOW"; break;
@@ -524,12 +564,18 @@ namespace dmg
     			default: pixel_fetcher_state = "NONE"; break;
     			}
     			ImGui::Text("Pixel Fetcher State: %s", pixel_fetcher_state.c_str());
-    			ImGui::Text("FIFO Size: %d", info.ppu_info.fifo_pixels);
+    			ImGui::Text("FIFO Size: %d", ppu_info->fifo_pixels);
+
+    			ImGui::SeparatorText("MBC");
+				ImGui::Text("MBC Type: %s", cartridge_info->mbc_type.c_str());
+    			ImGui::Text("Game name: %s", cartridge_info->game_name);
+    			ImGui::Text("Global checksum: %X", cartridge_info->global_checksum);
+    			ImGui::Text("ROM Size: %d", cartridge_info->rom.size());
+    			ImGui::Text("RAM Size: %d", cartridge_info->ram.size());
 
     			ImGui::SeparatorText("Registers");
     			ImGui::SeparatorText("CPU Registers");
 
-    			const auto& cpu_info = info.cpu_info;
     			if (ImGui::BeginTable("##anything", 2))
     			{
     				ImGui::TableNextColumn();
@@ -551,40 +597,39 @@ namespace dmg
     			if (ImGui::BeginTable("##anything", 3))
     			{
     				ImGui::TableNextColumn();
-    				PrintRegisterValue("DIV: ", info.DIV);
-    				PrintRegisterValue("TIMA: ", info.TIMA);
-    				PrintRegisterValue("TMA: ", info.TMA);
-    				PrintRegisterValue("TAC: ", info.TAC);
+    				PrintRegisterValue("DIV: ", timer_info->DIV);
+    				PrintRegisterValue("TIMA: ", timer_info->TIMA);
+    				PrintRegisterValue("TMA: ", timer_info->TMA);
+    				PrintRegisterValue("TAC: ", timer_info->TAC);
     				ImGui::TableNextColumn();
-    				PrintRegisterValue("IF: ", info.IF);
-    				PrintRegisterValue("IE: ", info.IE);
+    				PrintRegisterValue("IF: ", interrupt_controller_info.IF);
+    				PrintRegisterValue("IE: ", interrupt_controller_info.IE);
     				PrintRegisterValue("*IME: ", cpu_info.IME);
     				ImGui::TableNextColumn();
-    				PrintRegisterValue("P1: ", info.P1);
-    				PrintRegisterValue("SB: ", info.SB);
-    				PrintRegisterValue("SC: ", info.SC);
+    				PrintRegisterValue("P1: ", joypad_info->P1);
+    				PrintRegisterValue("SB: ", serial_port_info->SB);
+    				PrintRegisterValue("SC: ", serial_port_info->SC);
     			}
     			ImGui::EndTable();
 
     			ImGui::SeparatorText("PPU Registers");
     			if (ImGui::BeginTable("##anything", 3))
     			{
-    				const auto& ppu_info = info.ppu_info;
     				ImGui::TableNextColumn();
-    				PrintRegisterValue("LCDC: ", ppu_info.LCDC);
-    				PrintRegisterValue("STAT: ", ppu_info.STAT);
-    				PrintRegisterValue("SCY: ", ppu_info.SCY);
-    				PrintRegisterValue("SCX: ", ppu_info.SCX);
+    				PrintRegisterValue("LCDC: ", ppu_info->LCDC);
+    				PrintRegisterValue("STAT: ", ppu_info->STAT);
+    				PrintRegisterValue("SCY: ", ppu_info->SCY);
+    				PrintRegisterValue("SCX: ", ppu_info->SCX);
     				ImGui::TableNextColumn();
-    				PrintRegisterValue("LY: ", ppu_info.LY);
-    				PrintRegisterValue("LYC: ", ppu_info.LYC);
-    				PrintRegisterValue("WX: ", ppu_info.WX);
-    				PrintRegisterValue("WY: ", ppu_info.WY);
+    				PrintRegisterValue("LY: ", ppu_info->LY);
+    				PrintRegisterValue("LYC: ", ppu_info->LYC);
+    				PrintRegisterValue("WX: ", ppu_info->WX);
+    				PrintRegisterValue("WY: ", ppu_info->WY);
     				ImGui::TableNextColumn();
-    				PrintRegisterValue("DMA: ", ppu_info.DMA);
-    				PrintRegisterValue("BGP: ", ppu_info.BGP);
-    				PrintRegisterValue("OBP0: ", ppu_info.OBP0);
-    				PrintRegisterValue("OBP1: ", ppu_info.OBP1);
+    				PrintRegisterValue("DMA: ", ppu_info->DMA);
+    				PrintRegisterValue("BGP: ", ppu_info->BGP);
+    				PrintRegisterValue("OBP0: ", ppu_info->OBP0);
+    				PrintRegisterValue("OBP1: ", ppu_info->OBP1);
     			}
     			ImGui::EndTable();
 
@@ -593,7 +638,7 @@ namespace dmg
     	}
     }
 
-    inline void DoIfEnabled(bool condition, const std::function<void()>& func)
+    inline void DisableIf(bool condition, const std::function<void()>& func)
     {
         if (condition) ImGui::BeginDisabled();
 
@@ -608,7 +653,7 @@ namespace dmg
 	    {
 	    	if (ImGui::Begin("Control", &imgui_context.show_control_menu))
 	    	{
-	    		DoIfEnabled(dmg.GetState() != DMG::PlayState::PAUSE,[&dmg]
+	    		DisableIf(dmg.GetState() != DMG::PlayState::PAUSE,[&dmg]
 				{
 					static int instruction_skip = 1;
 					char label[128];
@@ -666,7 +711,69 @@ namespace dmg
 	    }
     }
 
-    inline void PrintEntry(DMG& dmg, const Config& config, ROMEntry* entry, ROMEntry** selected_rom_entry)
+	inline int hex_char_to_val(char c) {
+    	if (c >= '0' && c <= '9') return c - '0';
+    	if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    	if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    	return 0;
+    }
+
+	inline void LoadROM(DMG& dmg, const std::filesystem::path& rom_path, const Config& config, ImGuiContext& imgui_context)
+    {
+    	dmg.LoadROM(rom_path);
+
+    	bool save_found = false;
+    	for (const auto& file : std::filesystem::directory_iterator("data/saves/"))
+    	{
+    		if (std::filesystem::is_directory(file)) continue;
+
+    		auto file_name = file.path().filename().string();
+    		std::string name {};
+    		std::string checksum {};
+    		bool slash = false;
+    		for (const char c : file_name)
+    		{
+    			if (c == '-')
+    			{
+    				slash = true;
+    				continue;
+    			}
+    			if (c == '.') break;
+
+    			if (!slash)
+    				name += c;
+    			else
+    				checksum += c;
+    		}
+
+    		// Convert hex checksum to an integer
+    		uint16_t final_checksum = 0;
+    		for (const char i : checksum)
+    		{
+    			final_checksum = (final_checksum << 4) | hex_char_to_val(i);
+    		}
+
+    		auto cartridge_info = dmg.GetDMGInfo().cartridge_info.value();
+    		std::string game_name = cartridge_info.game_name;
+    		uint16_t game_checksum = cartridge_info.global_checksum;
+
+    		if (game_name == name && final_checksum == game_checksum)
+    		{
+    			save_found = true;
+    			imgui_context.state_path = file.path();
+    			imgui_context.open_load_save_state = true;
+    			//ImGui::OpenPopup("Load Save State");
+    		}
+    	}
+
+    	if (!save_found)
+    	{
+    		if (config.bootrom_load_option == 1) dmg.LoadBootrom(config.bootrom_file);
+    		dmg.SetState(DMG::PlayState::PLAY);
+    	}
+    }
+
+    inline void PrintEntry(DMG& dmg, const Config& config, ROMEntry* entry, ROMEntry** selected_rom_entry, ImGuiContext& imgui_context)
     {
 	    static int selected = 0;
 	    static int i = 0;
@@ -681,11 +788,6 @@ namespace dmg
 	    else
 	    	sprintf(label, ICON_FA_GAMEPAD " %s", entry->name.c_str());
 
-
-    	if (entry->is_favorite)
-    	{
-    		return;
-    	}
 
     	ImGui::PushID(i);
 
@@ -702,21 +804,10 @@ namespace dmg
 	    		}
 	    		else if (!entry->is_directory)
 	    		{
-	    			dmg.LoadROM(entry->path);
-	    			if (config.bootrom_load_option == 1) dmg.LoadBootrom(config.bootrom_file);
-	    			dmg.SetState(DMG::PlayState::PLAY);
-	    			//context.selected_rom = entry->path;
+	    			LoadROM(dmg, entry->path, config, imgui_context);
 	    		}
 	    	}
 	    }
-
-    	if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Right))
-    	{
-    		if (!entry->is_directory)
-    		{
-    			entry->is_favorite = true;
-    		}
-    	}
 
 	    ImGui::PopID();
 	    ++i;
@@ -726,63 +817,11 @@ namespace dmg
 	    	ImGui::Indent();
 	    	for (const auto& child : entry->children)
 	    	{
-	    		PrintEntry(dmg, config, child.get(), selected_rom_entry);
+	    		PrintEntry(dmg, config, child.get(), selected_rom_entry, imgui_context);
 	    	}
 	    	ImGui::Unindent();
 	    }
     }
-	inline void PrintEntryFavourite(DMG& dmg, const Config& config, ROMEntry* entry, ROMEntry** selected_rom_entry)
-    {
-	    static int selected = 0;
-	    static int i = 0;
-	    if (!entry) return;
-    	if (!entry->is_favorite && !entry->is_directory) return;
-
-    	if (!entry->is_directory)
-    	{
-    		char label[128];
-    		sprintf(label, ICON_FA_GAMEPAD " %s", entry->name.c_str());
-
-    		ImGui::PushID(i);
-
-    		ImGui::Text(ICON_FA_STAR_O);
-    		ImGui::SameLine();
-    		ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 10.0f);
-
-    		if (ImGui::Selectable(label, selected == i, ImGuiSelectableFlags_SelectOnNav | ImGuiSelectableFlags_AllowDoubleClick))
-    		{
-    			selected = i;
-    			*selected_rom_entry = entry;
-
-    			if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
-    			{
-    				dmg.LoadROM(entry->path);
-    				if (config.bootrom_load_option == 1) dmg.LoadBootrom(config.bootrom_file);
-    				dmg.SetState(DMG::PlayState::PLAY);
-    			}
-    		}
-
-    		if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Right))
-    		{
-    			if (!entry->is_directory)
-    			{
-    				entry->is_favorite = false;
-    			}
-    		}
-
-    		ImGui::PopID();
-    		++i;
-    	}
-
-	    if (entry->is_directory && !entry->closed_directory)
-	    {
-	    	for (const auto& child : entry->children)
-	    	{
-	    		PrintEntryFavourite(dmg, config, child.get(), selected_rom_entry);
-	    	}
-	    }
-    }
-
     inline void DrawLibrary(ImGuiContext& imgui_context, const Config& config, DMG& dmg, GLuint viewport_texture)
     {
 	    if (ImGui::Begin("Library"))
@@ -794,11 +833,7 @@ namespace dmg
 	    		{
 	    			for ( const auto& child : imgui_context.root_entry->children )
 	    			{
-	    				PrintEntryFavourite(dmg, config, child.get(), &selected_rom_entry);
-	    			}
-	    			for ( const auto& child : imgui_context.root_entry->children )
-	    			{
-	    				PrintEntry(dmg, config, child.get(), &selected_rom_entry);
+	    				PrintEntry(dmg, config, child.get(), &selected_rom_entry, imgui_context);
 	    			}
 	    		}
 	    	}
@@ -810,16 +845,32 @@ namespace dmg
 	    ImGui::End();
     }
 
-    inline void DrawMain2(ImGuiContext& imgui_context, DMG& dmg, Config& config)
+    inline void DrawMain2(ImGuiContext& imgui_context, GraphicsContext& graphics_context, DMG& dmg, Config& config)
     {
 	    static bool show_settings = false;
 	    static bool show_roms = false;
 	    static bool show_themes = false;
 
+    	static FileBrowser load_state_file_browser {std::nullopt, "Select save file", {".sna"}};
+    	static FileBrowser load_rom_file_browser {std::nullopt, "Select ROM file", {".gb"}};
+
 	    if (ImGui::BeginMainMenuBar())
 	    {
 	    	if (ImGui::BeginMenu("System"))
 	    	{
+				if (ImGui::Button("Load State"))
+				{
+					load_state_file_browser.Open();
+				}
+
+	    		DisableIf(dmg.GetState() == DMG::PlayState::IDLE, [&dmg]
+	    		{
+					if (ImGui::Button("Save State (Fast)"))
+					{
+						dmg.SaveStateFast();
+					}
+	    		});
+
 	    		if (dmg.GetState() == DMG::PlayState::PLAY)
 	    		{
 	    			if (ImGui::Button("Pause"))
@@ -839,15 +890,36 @@ namespace dmg
 	    			ImGui::BeginDisabled(); ImGui::Button("Pause"); ImGui::EndDisabled();
 	    		}
 
-	    		DoIfEnabled(dmg.GetState() == DMG::PlayState::IDLE, [&dmg]
+	    		DisableIf(dmg.GetState() == DMG::PlayState::IDLE, [&dmg]
 				{
 					if (ImGui::Button("Reset"))
-						dmg.SetState(DMG::PlayState::IDLE);
+						ImGui::OpenPopup("Close game");
+
+	    			if (ImGui::BeginPopupModal("Close game", nullptr))
+	    			{
+						ImGui::TextWrapped("Are you sure you want to close this game?");
+
+						static bool save_state = false;
+						ImGui::Checkbox("Save current game state?", &save_state);
+
+						if (ImGui::Button("Yes"))
+						{
+							if (save_state) dmg.SaveStateFast();
+							dmg.Reset();
+							ImGui::CloseCurrentPopup();
+						}
+	    				ImGui::SameLine();
+						if (ImGui::Button("No"))
+						{
+							ImGui::CloseCurrentPopup();
+						}
+						ImGui::EndPopup();
+					}
 				});
 
 	    		if (ImGui::Button("Exit"))
 	    		{
-	    			std::exit(0);
+                    glfwSetWindowShouldClose(graphics_context.window, true);
 	    		}
 	    		ImGui::EndMenu();
 	    	}
@@ -861,7 +933,7 @@ namespace dmg
 	    	{
 	    		ImGui::MenuItem("VRAM Viewer", nullptr, &imgui_context.show_vram_viewer);
 	    		ImGui::MenuItem("Memory Layout", nullptr, &imgui_context.show_memory_layout);
-	    		ImGui::MenuItem("Register Info", nullptr, &imgui_context.show_register_info);
+	    		ImGui::MenuItem("System Info", nullptr, &imgui_context.show_register_info);
 	    		ImGui::MenuItem("Control Menu", nullptr, &imgui_context.show_control_menu);
 	    		ImGui::MenuItem("Logs", nullptr, &imgui_context.show_logs);
 	    		ImGui::EndMenu();
@@ -877,6 +949,62 @@ namespace dmg
 	    	ImGui::EndMainMenuBar();
 	    }
 	    ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport());
+
+    	if (imgui_context.open_load_save_state)
+    	{
+    		ImGui::OpenPopup("Load Save State");
+    		imgui_context.open_load_save_state = false;
+    	}
+
+    	if (ImGui::BeginPopupModal("Load Save State", nullptr))
+    	{
+    		ImGui::TextWrapped("A save file for this ROM was found.\nDo you want to use it, or start from a fresh boot?");
+
+    		if (ImGui::Button("Load Save"))
+    		{
+    			dmg.LoadState(imgui_context.state_path);
+    			if (config.bootrom_load_option == 1) dmg.LoadBootrom(config.bootrom_file);
+    			dmg.SetState(DMG::PlayState::PLAY);
+    			ImGui::CloseCurrentPopup();
+    		}
+    		ImGui::SameLine();
+    		if (ImGui::Button("Fresh Boot"))
+    		{
+    			if (config.bootrom_load_option == 1) dmg.LoadBootrom(config.bootrom_file);
+    			dmg.SetState(DMG::PlayState::PLAY);
+    			ImGui::CloseCurrentPopup();
+    		}
+    		ImGui::SameLine();
+    		if (ImGui::Button("Cancel"))
+    		{
+    			ImGui::CloseCurrentPopup();
+    		}
+
+    		ImGui::EndPopup();
+    	}
+
+    	// Double file dialog for selecting state path to load and rom to run
+    	static std::optional<std::filesystem::path> path_to_state = std::nullopt;
+
+		load_state_file_browser.Display();
+    	load_rom_file_browser.Display();
+
+    	if (load_state_file_browser.HasSelected())
+    	{
+    		path_to_state = load_state_file_browser.GetSelected();
+
+    		load_rom_file_browser.Open();
+    		load_state_file_browser.ClearSelected();
+    	}
+
+    	if (load_rom_file_browser.HasSelected() && path_to_state.has_value())
+    	{
+    		dmg.LoadROM(load_rom_file_browser.GetSelected());
+    		dmg.LoadState(path_to_state.value());
+    		path_to_state = std::nullopt;
+
+    		load_rom_file_browser.ClearSelected();
+    	}
 
 	    if (show_settings)
 	    {

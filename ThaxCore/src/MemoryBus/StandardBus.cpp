@@ -98,6 +98,8 @@ uint8_t dmg::StandardBus::Read(const uint16_t address) const
             return m_timer.ReadTAC();
         case 0xFF44:
             return 0x90;
+        case 0xFF50:
+            return m_cartridge.GetBootromRegisterValue();
         default:
             return IO[address - globals::IO.m_start];
         }

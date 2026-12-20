@@ -9,6 +9,17 @@ namespace dmg
     {
     }
 
+    std::string MBC::GetComponents() const
+    {
+        std::stringstream str = {};
+        if (m_components & C_RAM) str << "_RAM";
+        if (m_components & C_BATTERY) str << "_BATTERY";
+        if (m_components & C_TIMER) str << "_TIMER";
+        if (m_components & C_RUMBLE) str << "_RUMBLE";
+        if (m_components & C_SENSOR) str << "_SENSOR";
+        return str.str();
+    }
+
     void dmg::MBC::CheckAllowedComponents(const uint8_t allowed_components) const
     {
         if (m_components & ~allowed_components)

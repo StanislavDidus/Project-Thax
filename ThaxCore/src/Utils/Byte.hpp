@@ -13,6 +13,11 @@ namespace dmg
            return m_data;
         }
 
+        explicit operator uint32_t() const
+        {
+            return static_cast<uint32_t>(m_data);
+        }
+
         explicit operator size_t() const
         {
             return static_cast<size_t>(m_data);

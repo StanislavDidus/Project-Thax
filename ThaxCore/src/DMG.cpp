@@ -12,6 +12,7 @@
 #include "Miscellaneous/SerialPort.hpp"
 #include "Miscellaneous/Joypad.hpp"
 #include "Miscellaneous/DMAController.hpp"
+#include "StateLoader/StateLoader.hpp"
 
 dmg::DMG::DMG(const InitState init_state)
     : m_init_state(init_state)
@@ -37,6 +38,8 @@ dmg::DMG::DMG(const InitState init_state)
             );
         m_dma_controller->Initialize(m_bus);
         m_cpu = std::make_unique<CPU>(m_logger, *m_bus, *m_interrupt_controller, [this]{UpdateSystem();});
+
+        m_state_loader = std::make_unique<StateLoader>(*this, *m_cartridge, *m_dma_controller);
     }
     else if (init_state == InitState::TEST)
     {
@@ -73,8 +76,8 @@ void dmg::DMG::LoadBootrom(const std::filesystem::path& path)
 
 void dmg::DMG::StartFrame()
 {
-    cycle_target = T_CYCLES_PER_FRAME - cycle_accumulator;
-    total_cycles = 0;
+    //cycle_target = T_CYCLES_PER_FRAME - cycle_accumulator;
+    //total_cycles -= T_CYCLES_PER_FRAME;
 }
 
 void dmg::DMG::Update()
@@ -83,7 +86,7 @@ void dmg::DMG::Update()
     {
         StartFrame();
 
-        while (total_cycles < cycle_target)
+        while (m_cycles < T_CYCLES_PER_FRAME)
         {
             StepInstruction();
         }
@@ -92,7 +95,7 @@ void dmg::DMG::Update()
     }
     else if (m_play_state == PlayState::PAUSE)
     {
-        if (total_cycles >= cycle_target)
+        if (m_cycles >= T_CYCLES_PER_FRAME)
         {
             EndFrame();
             StartFrame();
@@ -102,19 +105,32 @@ void dmg::DMG::Update()
 
 void dmg::DMG::Reset()
 {
+    m_cycles = 0;
+
+    if (m_cpu) m_cpu->Reset();
+    if (m_ppu) m_ppu->Reset();
+    if (m_timer) m_timer->Reset();
+    if (m_serial_port) m_serial_port->Reset();
+    if (m_joypad) m_joypad->Reset();
+    if (m_interrupt_controller) m_interrupt_controller->Reset();
+    if (m_dma_controller) m_dma_controller->Reset();
+    if (m_cartridge) m_cartridge->Reset();
+    if (m_bus) m_bus->Reset();
+
     SetState(PlayState::IDLE);
 }
 
 void dmg::DMG::EndFrame()
 {
-    if (total_cycles > cycle_target)
+    m_cycles -= T_CYCLES_PER_FRAME;
+    /*if (total_cycles > cycle_target)
     {
         cycle_accumulator = total_cycles - cycle_target;
     }
     else if (total_cycles == cycle_target)
     {
         cycle_accumulator = 0;
-    }
+    }*/
 }
 
 void dmg::DMG::UpdateSystem()
@@ -131,14 +147,13 @@ void dmg::DMG::UpdateSystem()
 
 void dmg::DMG::StepInstruction()
 {
+    m_cpu->ResetCycles();
+
     if (m_cpu->IsStopped())
     {
         m_cpu->Idle();
-        total_cycles += 4;
         return;
     }
-
-    m_cpu->ResetCycles();
 
     if (m_cpu->IsHalted() && m_interrupt_controller->IsInterruptPending())
     {
@@ -158,12 +173,12 @@ void dmg::DMG::StepInstruction()
         m_cpu->Step();
     }
 
-    total_cycles += m_cpu->GetCycles();
+    m_cycles += m_cpu->GetCycles();
 }
 
 void dmg::DMG::StepFrame()
 {
-    while (total_cycles < cycle_target)
+    while (m_cycles < T_CYCLES_PER_FRAME)
     {
         StepInstruction();
     }
@@ -183,8 +198,6 @@ void dmg::DMG::StepCycles(const uint32_t target_cycles)
             continue;
         }
 
-        // NOTE: Should I add interrupt handling here as well?!
-        // This is only used for testing so I am not sure
         m_cpu->Step();
         current_cycles += m_cpu->GetCycles();
     }
@@ -212,15 +225,6 @@ void dmg::DMG::SetState(PlayState state)
     case PlayState::NONE:
         break;
     case PlayState::IDLE:
-        if (m_cpu) m_cpu->Reset();
-        if (m_ppu) m_ppu->Reset();
-        if (m_timer) m_timer->Reset();
-        if (m_serial_port) m_serial_port->Reset();
-        if (m_joypad) m_joypad->Reset();
-        if (m_interrupt_controller) m_interrupt_controller->Reset();
-        if (m_dma_controller) m_dma_controller->Reset();
-        if (m_cartridge) m_cartridge->Reset();
-        if (m_bus) m_bus->Reset();
         break;
     case PlayState::PLAY:
         break;
@@ -229,6 +233,41 @@ void dmg::DMG::SetState(PlayState state)
     default:
         break;
     }
+}
+
+void dmg::DMG::LoadState(const std::filesystem::path& state_path)
+{
+    if (m_state_loader)
+        m_state_loader->LoadState(state_path);
+    else
+        throw std::runtime_error{"Trying to load state without a state loader."};
+}
+
+void dmg::DMG::SaveStateFast() const
+{
+    if (m_state_loader)
+    {
+        if (m_play_state == PlayState::IDLE)
+        {
+            return;
+        }
+
+        std::filesystem::create_directories("data/saves/");
+
+        auto game_name = m_cartridge->GetGameName();
+        uint16_t checksum = m_cartridge->GetChecksum();
+
+        std::stringstream p;
+        p << "data/saves/"
+          << std::string_view{game_name.data(), strlen(game_name.data())}
+          << "-"
+          << std::hex << +checksum
+          << ".sna";
+
+        m_state_loader->SaveState(p.str());
+    }
+    else
+        throw std::runtime_error{"Trying to save a state without a state loader."};
 }
 
 const dmg::globals::LCD_BUFFER& dmg::DMG::GetLCDBuffer() const
@@ -263,13 +302,6 @@ dmg::globals::TILEMAP_BUFFER dmg::DMG::GetWindowTilemapBuffer() const
     throw std::runtime_error{"Trying to get LCD Buffer without an existing PPU."};
 }
 
-std::string dmg::DMG::GetGameName() const
-{
-    if (m_cartridge)
-        return m_cartridge->GetGameName();
-    return {};
-}
-
 void dmg::DMG::SetRegisters(const CPUInfo& register_info) const
 {
     m_cpu->SetRegisters(register_info);
@@ -277,21 +309,16 @@ void dmg::DMG::SetRegisters(const CPUInfo& register_info) const
 
 dmg::DMGInfo dmg::DMG::GetDMGInfo() const
 {
-    const CPUInfo cpu_info = m_cpu ? m_cpu->GetCPUInfo() : CPUInfo{};
-    const PPUInfo ppu_info = m_ppu ? m_ppu->GetPPUInfo() : PPUInfo{};
     return DMGInfo
     {
-        .cpu_info = cpu_info,
-        .IF = m_interrupt_controller ? m_interrupt_controller->ReadIF() : static_cast<uint8_t>(0x00),
-        .IE = m_interrupt_controller ? m_interrupt_controller->ReadIE() : static_cast<uint8_t>(0x00),
-        .DIV = m_timer ? m_timer->ReadDIV() : static_cast<uint8_t>(0x00),
-        .TIMA = m_timer ? m_timer->ReadTIMA() : static_cast<uint8_t>(0x00),
-        .TMA = m_timer ? m_timer->ReadTMA() : static_cast<uint8_t>(0x00),
-        .TAC = m_timer ? m_timer->ReadTAC() : static_cast<uint8_t>(0x00),
-        .P1 = m_joypad ? m_joypad->Read() : static_cast<uint8_t>(0x00),
-        .SB = m_serial_port ? m_serial_port->ReadSB() : static_cast<uint8_t>(0x00),
-        .SC = m_serial_port ? m_serial_port->ReadSC() : static_cast<uint8_t>(0x00),
-        .ppu_info = ppu_info
+        .cpu_info                  = m_cpu->GetCPUInfo(),
+        .interrupt_controller_info = m_interrupt_controller->GetInterruptControllerInfo(),
+
+        .timer_info                = m_timer       ? m_timer->GetTimerInfo()            : std::optional<TimerInfo>{},
+        .joypad_info               = m_joypad      ? m_joypad->GetJoypadInfo()          : std::optional<JoypadInfo>{},
+        .serial_port_info          = m_serial_port ? m_serial_port->GetSerialPortInfo() : std::optional<SerialPortInfo>{},
+        .ppu_info                  = m_ppu         ? m_ppu->GetPPUInfo()                : std::optional<PPUInfo>{},
+        .cartridge_info            = m_cartridge   ? m_cartridge->GetCartridgeInfo()    : std::optional<CartridgeInfo>{}
     };
 }
 

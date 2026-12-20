@@ -56,6 +56,8 @@ namespace dmg
         [[nodiscard]] uint8_t ReadROM(uint16_t address) const override;
         void WriteRAM(uint16_t address, uint8_t value) override;
         void WriteROM(uint16_t address, uint8_t value) override;
+        [[nodiscard]] std::string GetName() const override;
+        [[nodiscard]] std::vector<MBCRegister> GetRegisters() const override;
     private:
         [[nodiscard]] RTC GetNowRTC() const;
         void Halt();
@@ -64,7 +66,7 @@ namespace dmg
         bool m_ram_enabled = false;
         int m_rom_bank = 1;
         int m_ram_bank_number = 0;
-        int latch_clock = 0;
+        int m_latch_clock = 0;
 
         bool m_halted = false;
         int m_carry = 0;

@@ -19,6 +19,7 @@ namespace dmg
         void Update();
 
         void Write(uint8_t value);
+        void WriteDontStartTransfer(uint8_t value);
         [[nodiscard]] uint8_t Read() const;
     private:
         void StartDMATransfer();

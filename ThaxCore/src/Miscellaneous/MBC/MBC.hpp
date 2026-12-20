@@ -2,6 +2,7 @@
 #include <cstdint>
 
 #include "InternalGlobals.hpp"
+#include "DMG/Info.hpp"
 #include "Utils/Byte.hpp"
 
 namespace dmg
@@ -24,6 +25,10 @@ namespace dmg
         virtual void WriteRAM(uint16_t address, uint8_t value) = 0;
         [[nodiscard]] virtual uint8_t ReadROM(uint16_t address) const = 0;
         [[nodiscard]] virtual uint8_t ReadRAM(uint16_t address) const = 0;
+        [[nodiscard]] virtual std::string GetName() const = 0;
+        [[nodiscard]] virtual std::vector<MBCRegister> GetRegisters() const = 0;
+
+        [[nodiscard]] std::string GetComponents() const;
     protected:
         void CheckAllowedComponents(uint8_t allowed_components) const;
 
