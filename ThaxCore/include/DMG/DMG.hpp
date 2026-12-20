@@ -79,6 +79,7 @@ namespace dmg
         // General info about registers
         void SetRegisters(const CPUInfo& register_info) const;
         [[nodiscard]] DMGInfo GetDMGInfo() const;
+        [[nodiscard]] CPUInfo GetCPUInfo() const;
 
         // Logger
         [[nodiscard]] Logger& GetLogger();
@@ -101,9 +102,6 @@ namespace dmg
         void EndFrame();
 
         void UpdateSystem();
-
-        void LoadStateImpl(const std::filesystem::path& path);
-        void SaveStateImpl(const std::filesystem::path& path) const;
 
         std::unique_ptr<Cartridge> m_cartridge {};
         std::unique_ptr<Timer> m_timer {};

@@ -154,7 +154,7 @@ namespace dmg
     {
         CartridgeInfo cartridge_info;
 
-        for (int i = 0x134, j = 0; i <= 0x134 + 16; ++i, ++j)
+        for (int i = 0x134, j = 0; i <= 0x134 + 15; ++i, ++j)
             cartridge_info.game_name[j] += static_cast<char>(ROM[i]);
         cartridge_info.global_checksum = GetChecksum();
         if (m_mbc)

@@ -1,5 +1,7 @@
 #include "DMG/DMG.hpp"
 
+#include <ranges>
+
 #include "Precompiled.hpp"
 
 #include "CPU/CPU.hpp"
@@ -76,8 +78,6 @@ void dmg::DMG::LoadBootrom(const std::filesystem::path& path)
 
 void dmg::DMG::StartFrame()
 {
-    //cycle_target = T_CYCLES_PER_FRAME - cycle_accumulator;
-    //total_cycles -= T_CYCLES_PER_FRAME;
 }
 
 void dmg::DMG::Update()
@@ -105,8 +105,6 @@ void dmg::DMG::Update()
 
 void dmg::DMG::Reset()
 {
-    m_cycles = 0;
-
     if (m_cpu) m_cpu->Reset();
     if (m_ppu) m_ppu->Reset();
     if (m_timer) m_timer->Reset();
@@ -123,14 +121,6 @@ void dmg::DMG::Reset()
 void dmg::DMG::EndFrame()
 {
     m_cycles -= T_CYCLES_PER_FRAME;
-    /*if (total_cycles > cycle_target)
-    {
-        cycle_accumulator = total_cycles - cycle_target;
-    }
-    else if (total_cycles == cycle_target)
-    {
-        cycle_accumulator = 0;
-    }*/
 }
 
 void dmg::DMG::UpdateSystem()
@@ -152,6 +142,7 @@ void dmg::DMG::StepInstruction()
     if (m_cpu->IsStopped())
     {
         m_cpu->Idle();
+        m_cycles += m_cpu->GetCycles();
         return;
     }
 
@@ -320,6 +311,11 @@ dmg::DMGInfo dmg::DMG::GetDMGInfo() const
         .ppu_info                  = m_ppu         ? m_ppu->GetPPUInfo()                : std::optional<PPUInfo>{},
         .cartridge_info            = m_cartridge   ? m_cartridge->GetCartridgeInfo()    : std::optional<CartridgeInfo>{}
     };
+}
+
+dmg::CPUInfo dmg::DMG::GetCPUInfo() const
+{
+    return m_cpu->GetCPUInfo();
 }
 
 dmg::Logger& dmg::DMG::GetLogger()
