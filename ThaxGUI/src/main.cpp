@@ -8,6 +8,7 @@
 #include "Input/Input.hpp"
 #include "Graphics/Graphics.hpp"
 #include "DMG/Utils/Logger.hpp"
+#include "imgui.h"
 #include "UI/UI.hpp"
 
 #define STB_IMAGE_IMPLEMENTATION
@@ -22,7 +23,7 @@ int main()
 #endif
 
     dmg::GraphicsContext graphics_context = dmg::InitializeGraphicsContext();
-    dmg::ImGuiContext imgui_context = dmg::InitializeImGui(graphics_context);
+    dmg::UIContext ui_context = dmg::InitializeImGui(graphics_context);
 
     dmg::DMG dmg = dmg::DMG{dmg::DMG::InitState::STANDARD};
 
@@ -31,7 +32,7 @@ int main()
     if (config.has_value())
     {
         current_config = config.value();
-        imgui_context.root_entry = std::move(dmg::SearchROMs(current_config.rom_folder));
+        ui_context.root_entry = std::move(dmg::SearchROMs(current_config.rom_folder));
     }
 
     dmg::InitializeImGuiTheme(current_config);
@@ -43,8 +44,14 @@ int main()
     unsigned int bg_tilemap_texture = dmg::GenerateGLTexture(dmg::globals::TILEMAP_DATA_WIDTH, dmg::globals::TILEMAP_DATA_HEIGHT);
     unsigned int window_tilemap_texture = dmg::GenerateGLTexture(dmg::globals::TILEMAP_DATA_WIDTH, dmg::globals::TILEMAP_DATA_HEIGHT);
     unsigned int lcd_texture = dmg::GenerateGLTexture(dmg::globals::LCD_WIDTH, dmg::globals::LCD_HEIGHT);
+    dmg::globals::LCD_BUFFER lcd_buffer {};
 
-    // Setup icon
+    dmg.SetLCDBufferUpdateCallback([&lcd_buffer] (const dmg::globals::LCD_BUFFER& new_buffer)
+    {
+        lcd_buffer = new_buffer;
+    });
+
+    /*// Setup icon
     {
         int width, height, channels;
         unsigned char* pixels = stbi_load_from_memory(reinterpret_cast<const unsigned char*>(icon_data), icon_size, &width, &height, &channels, 0);
@@ -57,7 +64,7 @@ int main()
             glfwSetWindowIcon(graphics_context.window, 1, images);
             stbi_image_free(pixels);
         }
-    }
+    }*/
 
     bool is_open = true;
     while (is_open)
@@ -83,16 +90,19 @@ int main()
         dmg::GenerateTextureFromBuffer(window_tilemap_texture, dmg::globals::TILEMAP_DATA_WIDTH, dmg::globals::TILEMAP_DATA_HEIGHT, std::move(dmg.GetWindowTilemapBuffer()));
 
         glBindTexture(GL_TEXTURE_2D, lcd_texture);
-        auto lcd_buffer_rgb = dmg::ConvertBufferToRGB(dmg.GetLCDBuffer());
+        auto lcd_buffer_rgb = dmg::ConvertBufferToRGB(lcd_buffer);
         glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0,
             dmg::globals::LCD_WIDTH, dmg::globals::LCD_HEIGHT,
             GL_RGB, GL_UNSIGNED_BYTE, lcd_buffer_rgb.data());
 
         dmg::StartImGuiFrame();
 
-        //ImGui::DockSpaceOverViewport();
         dmg::DMGInfo dmg_info = dmg.GetDMGInfo();
         dmg::CartridgeInfo cartridge_info = dmg_info.cartridge_info.value();
+
+        ui_context.dmg = &dmg;
+        ui_context.dmg_info = &dmg_info;
+        ui_context.config = &current_config;
 
         /*
         dmg::DrawAssetWindow(tile_data_texture);
@@ -102,13 +112,13 @@ int main()
         dmg::DrawMemoryWindow(dmg, dmg_info);
         dmg::DrawMain(dmg, imgui_context, current_config);
         */
-        dmg::DrawMain2(imgui_context, graphics_context, dmg, current_config);
-        dmg::DrawLibrary(imgui_context, current_config, dmg, lcd_texture);
-        dmg::DrawVRAMViewer(imgui_context, tile_data_texture, bg_tilemap_texture, window_tilemap_texture);
-        dmg::DrawLogs(dmg, imgui_context);
-        dmg::DrawMemoryWindow(dmg, dmg_info, imgui_context);
-        dmg::DrawInfoWindow(dmg_info, dmg, imgui_context);
-        dmg::DrawControlWindow(dmg, imgui_context, current_config);
+        dmg::DrawMain(ui_context, graphics_context);
+        dmg::DrawLibrary(ui_context, current_config, dmg, lcd_texture);
+        dmg::DrawVRAMViewer(ui_context, tile_data_texture, bg_tilemap_texture, window_tilemap_texture);
+        dmg::DrawLogs(ui_context);
+        dmg::DrawMemoryWindow(ui_context);
+        dmg::DrawCoreInfoWindow(ui_context);
+        dmg::DrawControlWindow(ui_context);
         ImGui::ShowDemoWindow();
 
         if (glfwWindowShouldClose(graphics_context.window))

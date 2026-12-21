@@ -54,6 +54,7 @@ set(HEADER_FILES
         src/StateLoader/IOHelpers.hpp
         include/DMG/Utils/ConsoleSink.hpp
         include/DMG/Utils/DMGError.hpp
+        include/DMG/Utils/Paths.hpp
 )
 
 set(SOURCE_FILES
@@ -86,9 +87,10 @@ set(SOURCE_FILES
         src/MemoryBus/TestBus.cpp
         src/StateLoader/StateLoader.cpp
         src/Miscellaneous/SerialPort.cpp
-        src/StateLoader/WriteState.cpp
-        src/StateLoader/ReadState.cpp
+        src/StateLoader/SaveState.cpp
+        src/StateLoader/LoadState.cpp
         src/Utils/ConsoleSink.cpp
+        src/Utils/Paths.cpp
 )
 
 set(ALL_FILES

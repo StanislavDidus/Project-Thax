@@ -24,7 +24,7 @@ namespace dmg
         ~PPU() = default;
 
         void Update();
-        [[nodiscard]] const globals::LCD_BUFFER& GetLCDBuffer() const;
+        void SetLCDBufferUpdateCallback(const std::function<void(const globals::LCD_BUFFER&)>& func);
         [[nodiscard]] globals::TILE_DATA_BUFFER GetTileDataBuffer() const;
         [[nodiscard]] globals::TILEMAP_BUFFER GetBGTilemapBuffer() const;
         [[nodiscard]] globals::TILEMAP_BUFFER GetWindowTilemapBuffer() const;
@@ -96,6 +96,8 @@ namespace dmg
         PPUMode m_mode = PPUMode::NONE;
 
         std::vector<Object> m_objects {};
+
+        std::function<void(const globals::LCD_BUFFER&)> m_lcd_buffer_update_callback {};
 
         friend class PixelFetcher;
         friend class FIFO;

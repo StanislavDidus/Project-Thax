@@ -180,9 +180,13 @@ namespace dmg
         f.write(tag, 4);
     }
 
-    void StateLoader::SaveState(const std::filesystem::path& path) const
+    void StateLoader::SaveState(const std::filesystem::path& folder_path) const
     {
-        std::ofstream f {path, std::ios::binary | std::ios::out};
+        if (m_dmg.GetState() == DMG::PlayState::IDLE) return;
+
+        std::filesystem::create_directories(folder_path.parent_path());
+
+        std::ofstream f {folder_path, std::ios::binary | std::ios::out};
         if (!f)
         {
             throw std::runtime_error{"Could not open file for writing"};
@@ -204,7 +208,7 @@ namespace dmg
 
         if (f.bad())
         {
-            throw std::runtime_error{std::format("Failed to write a file at: {}", path.string())};
+            throw std::runtime_error{std::format("Failed to write a file at: {}", folder_path.string())};
         }
 
         f.close();

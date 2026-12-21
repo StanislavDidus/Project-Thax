@@ -37,9 +37,9 @@ namespace dmg
         }
     }
 
-    const globals::LCD_BUFFER& PPU::GetLCDBuffer() const
+    void PPU::SetLCDBufferUpdateCallback(const std::function<void(const globals::LCD_BUFFER&)>& func)
     {
-        return m_lcd;
+        m_lcd_buffer_update_callback = func;
     }
 
     globals::TILE_DATA_BUFFER PPU::GetTileDataBuffer() const
@@ -279,6 +279,8 @@ namespace dmg
         case PPUMode::HBLANK:
             break;
         case PPUMode::VBLANK:
+            if (m_lcd_buffer_update_callback)
+                m_lcd_buffer_update_callback(m_lcd);
             m_interrupt_controller.SetIF(InterruptController::VBLANK);
             m_fifo.Reset();
             m_y_condition = false;

@@ -8,16 +8,11 @@
 #include <string>
 #include <memory>
 #include <filesystem>
+#include <functional>
 
 namespace dmg
 {
     class StateLoader;
-    constexpr uint32_t T_CYCLES_PER_SECOND = 4'194'304;
-    constexpr uint32_t M_CYCLES_PER_SECOND = 1'048'576;
-    constexpr uint32_t T_CYCLES_PER_FRAME = 70'221;
-    constexpr uint32_t M_CYCLES_PER_FRAME = 17'555;
-    constexpr float FRAMES_PER_SECOND = 59.73f;
-
     class Cartridge;
     class Bus;
     class CPU;
@@ -68,10 +63,11 @@ namespace dmg
 
         // Saving and loading states
         void LoadState(const std::filesystem::path& state_path);
+        void SaveState(const std::filesystem::path& folder_path);
         void SaveStateFast() const;
 
         // Screen rendering and tile data
-        [[nodiscard]] const globals::LCD_BUFFER& GetLCDBuffer() const;
+        void SetLCDBufferUpdateCallback(const std::function<void(const globals::LCD_BUFFER&)>& func);
         [[nodiscard]] globals::TILE_DATA_BUFFER GetTileDataBuffer() const;
         [[nodiscard]] globals::TILEMAP_BUFFER GetBGTilemapBuffer() const;
         [[nodiscard]] globals::TILEMAP_BUFFER GetWindowTilemapBuffer() const;

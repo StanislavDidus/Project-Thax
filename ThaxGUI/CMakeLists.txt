@@ -13,10 +13,19 @@ set(HEADER_FILES
         src/Input/Input.hpp
         src/Data/Data.hpp
         src/UI/UIAssets.hpp
+        src/UI/FileBrowser.hpp
+        src/UI/Styles.hpp
 )
 
 set(SOURCE_FILES
         src/main.cpp
+        src/UI/VRAMViewer.cpp
+        src/UI/CoreInfo.cpp
+        src/UI/MemoryLayout.cpp
+        src/UI/Logs.cpp
+        src/UI/Control.cpp
+        src/UI/UI.cpp
+        src/UI/Styles.cpp
 )
 
 set(GLAD_FILES

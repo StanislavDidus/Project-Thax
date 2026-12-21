@@ -184,6 +184,14 @@ namespace dmg::globals
     inline constexpr Region HRAM {0xFF80, 0x007F};
     inline constexpr Region IE {0xFFFF, 0x0001};
 
+    // -------------------- CPU ------------------------ //
+
+    inline constexpr uint32_t T_CYCLES_PER_SECOND = 4'194'304;
+    inline constexpr uint32_t M_CYCLES_PER_SECOND = 1'048'576;
+    inline constexpr uint32_t T_CYCLES_PER_FRAME = 70'221;
+    inline constexpr uint32_t M_CYCLES_PER_FRAME = 17'555;
+    inline constexpr float FRAMES_PER_SECOND = 59.73f;
+
     // -------------------- ASSERTIONS ------------------------ //
 
     static_assert(ROM_N.m_start == ROM_0.End());

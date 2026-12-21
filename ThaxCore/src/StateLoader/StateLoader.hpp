@@ -15,7 +15,7 @@ namespace dmg
         explicit StateLoader(DMG& dmg, Cartridge& cartridg, DMAController& dma_controller);
         ~StateLoader() = default;
 
-        void SaveState(const std::filesystem::path& path) const;
+        void SaveState(const std::filesystem::path& folder_path) const;
         void LoadState(const std::filesystem::path& state_path);
     private:
         void WriteBufferData(std::ofstream& f) const;
