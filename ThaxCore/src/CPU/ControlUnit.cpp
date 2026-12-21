@@ -1,6 +1,6 @@
 #include "ControlUnit.hpp"
 
-#include "DMG/Utils/Log.hpp"
+#include "DMG/Utils/Logger.hpp"
 #include "CPU.hpp"
 
 namespace dmg

@@ -5,8 +5,9 @@
 #include "Precompiled.hpp"
 
 #include "CPU/CPU.hpp"
+#include "DMG/Utils/DMGError.hpp"
 #include "PPU/PPU.hpp"
-#include "DMG/Utils/Log.hpp"
+#include "DMG/Utils/Logger.hpp"
 #include "MemoryBus/StandardBus.hpp"
 #include "MemoryBus/TestBus.hpp"
 #include "Miscellaneous/Cartridge.hpp"
@@ -52,7 +53,7 @@ dmg::DMG::DMG(const InitState init_state)
 
     SetState(PlayState::IDLE);
 
-    DMG_INFO("Game Boy was initialized.");
+    m_logger.Info("Game Boy was initialized.");
 }
 
 dmg::DMG::~DMG() = default;
@@ -62,7 +63,7 @@ void dmg::DMG::LoadROM(const std::filesystem::path& path)
     if (m_cartridge)
         m_cartridge->Load(path);
     else
-        DMG_ERROR("Trying to load ROM when cartridge is not existed.");
+        m_logger.Error("Trying to load ROM when cartridge is not existed.");
 }
 
 void dmg::DMG::LoadBootrom(const std::filesystem::path& path)
@@ -73,7 +74,7 @@ void dmg::DMG::LoadBootrom(const std::filesystem::path& path)
         m_cpu->StartFromBootrom();
     }
     else
-        DMG_ERROR("Trying to load Bootrom when cartridge is not existed.");
+        m_logger.Error("Trying to load Bootrom when cartridge is not existed.");
 }
 
 void dmg::DMG::StartFrame()
@@ -231,7 +232,7 @@ void dmg::DMG::LoadState(const std::filesystem::path& state_path)
     if (m_state_loader)
         m_state_loader->LoadState(state_path);
     else
-        throw std::runtime_error{"Trying to load state without a state loader."};
+        throw DMGError{"Trying to load state without a state loader."};
 }
 
 void dmg::DMG::SaveStateFast() const
@@ -258,7 +259,7 @@ void dmg::DMG::SaveStateFast() const
         m_state_loader->SaveState(p.str());
     }
     else
-        throw std::runtime_error{"Trying to save a state without a state loader."};
+        throw DMGError{"Trying to save a state without a state loader."};
 }
 
 const dmg::globals::LCD_BUFFER& dmg::DMG::GetLCDBuffer() const
@@ -266,7 +267,7 @@ const dmg::globals::LCD_BUFFER& dmg::DMG::GetLCDBuffer() const
     if (m_ppu)
         return m_ppu->GetLCDBuffer();
 
-    throw std::runtime_error{"Trying to get LCD Buffer without an existing PPU."};
+    throw DMGError{"Trying to get LCD Buffer without an existing PPU."};
 }
 
 dmg::globals::TILE_DATA_BUFFER dmg::DMG::GetTileDataBuffer() const
@@ -274,7 +275,7 @@ dmg::globals::TILE_DATA_BUFFER dmg::DMG::GetTileDataBuffer() const
     if (m_ppu)
         return std::move(m_ppu->GetTileDataBuffer());
 
-    throw std::runtime_error{"Trying to get LCD Buffer without an existing PPU."};
+    throw DMGError{"Trying to get LCD Buffer without an existing PPU."};
 }
 
 dmg::globals::TILEMAP_BUFFER dmg::DMG::GetBGTilemapBuffer() const
@@ -282,7 +283,7 @@ dmg::globals::TILEMAP_BUFFER dmg::DMG::GetBGTilemapBuffer() const
     if (m_ppu)
         return std::move(m_ppu->GetBGTilemapBuffer());
 
-    throw std::runtime_error{"Trying to get LCD Buffer without an existing PPU."};
+    throw DMGError{"Trying to get LCD Buffer without an existing PPU."};
 }
 
 dmg::globals::TILEMAP_BUFFER dmg::DMG::GetWindowTilemapBuffer() const
@@ -290,7 +291,7 @@ dmg::globals::TILEMAP_BUFFER dmg::DMG::GetWindowTilemapBuffer() const
     if (m_ppu)
         return std::move(m_ppu->GetWindowTilemapBuffer());
 
-    throw std::runtime_error{"Trying to get LCD Buffer without an existing PPU."};
+    throw DMGError{"Trying to get LCD Buffer without an existing PPU."};
 }
 
 void dmg::DMG::SetRegisters(const CPUInfo& register_info) const
@@ -318,14 +319,9 @@ dmg::CPUInfo dmg::DMG::GetCPUInfo() const
     return m_cpu->GetCPUInfo();
 }
 
-dmg::Logger& dmg::DMG::GetLogger()
+void dmg::DMG::SetLoggerSink(Sink& sink)
 {
-    return m_logger;
-}
-
-const dmg::Logger& dmg::DMG::GetLogger() const
-{
-    return m_logger;
+    m_logger.SetSink(sink);
 }
 
 void dmg::DMG::CaptureSerialOutput(const bool value)
@@ -333,7 +329,7 @@ void dmg::DMG::CaptureSerialOutput(const bool value)
     if (m_serial_port)
         m_serial_port->CaptureSerialOutput(value);
 
-    DMG_ERROR("Trying to capture serial output without a serial port.");
+    m_logger.Error("Trying to capture serial output without a serial port.");
 }
 
 std::string dmg::DMG::GetSerialOutput() const
@@ -341,7 +337,7 @@ std::string dmg::DMG::GetSerialOutput() const
     if (m_serial_port)
         return m_serial_port->GetSerialOutput();
 
-    DMG_ERROR("Trying to get serial output without a serial port");
+    m_logger.Error("Trying to get serial output without a serial port");
     return {};
 }
 

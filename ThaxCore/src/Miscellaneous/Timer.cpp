@@ -76,7 +76,7 @@ namespace dmg
         case 0b10: return 5;
         case 0b11: return 7;
         default:
-            DMG_ERROR("Program should never reach this point. Timer frequency selection.");
+            m_logger.Error("Program should never reach this point. Timer frequency selection.");
         }
 
         return 0;

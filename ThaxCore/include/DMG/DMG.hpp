@@ -3,7 +3,7 @@
 #include "ExternalGlobals.hpp"
 #include "Info.hpp"
 #include "Input.hpp"
-#include "Utils/Log.hpp"
+#include "Utils/Logger.hpp"
 
 #include <string>
 #include <memory>
@@ -81,9 +81,8 @@ namespace dmg
         [[nodiscard]] DMGInfo GetDMGInfo() const;
         [[nodiscard]] CPUInfo GetCPUInfo() const;
 
-        // Logger
-        [[nodiscard]] Logger& GetLogger();
-        [[nodiscard]] const Logger& GetLogger() const;
+        // Logger / Sink
+        void SetLoggerSink(Sink& sink);
 
         // Serial output
         void CaptureSerialOutput(bool value);
@@ -120,7 +119,7 @@ namespace dmg
 
         uint32_t m_cycles = 0;
 
-        mutable Logger m_logger {};
+        Logger m_logger {"DMG"};
 
         friend Bus;
     };

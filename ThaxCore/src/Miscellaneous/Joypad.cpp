@@ -1,6 +1,6 @@
 #include "Joypad.hpp"
 
-#include "DMG/Utils/Log.hpp"
+#include "DMG/Utils/Logger.hpp"
 
 namespace dmg
 {

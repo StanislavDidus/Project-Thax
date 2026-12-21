@@ -302,7 +302,7 @@ void dmg::CPU::CreateLog()
     log_file = std::ofstream{"cpu_log.txt", std::ios::out};
     if (!log_file)
     {
-        DMG_ERROR("Could not create log file for writing.");
+        m_logger.Error("Could not create log file for writing.");
     }
 
 }

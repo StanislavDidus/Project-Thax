@@ -462,7 +462,7 @@ namespace dmg
     	{
     		if (ImGui::Begin("Logs", &imgui_context.show_logs))
     		{
-    			if (ImGui::Button("Clear"))
+    			/*if (ImGui::Button("Clear"))
     			{
     				dmg.GetLogger().ClearLogs();
     			}
@@ -511,7 +511,7 @@ namespace dmg
     					}
     					break;
     				}
-    			}
+    			}*/
     		}
     		ImGui::End();
     	}
@@ -723,46 +723,49 @@ namespace dmg
     	dmg.LoadROM(rom_path);
 
     	bool save_found = false;
-    	for (const auto& file : std::filesystem::directory_iterator("data/saves/"))
+    	if (std::filesystem::exists("data/saves"))
     	{
-    		if (std::filesystem::is_directory(file)) continue;
-
-    		auto file_name = file.path().filename().string();
-    		std::string name {};
-    		std::string checksum {};
-    		bool slash = false;
-    		for (const char c : file_name)
+    		for (const auto& file : std::filesystem::directory_iterator("data/saves/"))
     		{
-    			if (c == '-')
+    			if (std::filesystem::is_directory(file)) continue;
+
+    			auto file_name = file.path().filename().string();
+    			std::string name {};
+    			std::string checksum {};
+    			bool slash = false;
+    			for (const char c : file_name)
     			{
-    				slash = true;
-    				continue;
+    				if (c == '-')
+    				{
+    					slash = true;
+    					continue;
+    				}
+    				if (c == '.') break;
+
+    				if (!slash)
+    					name += c;
+    				else
+    					checksum += c;
     			}
-    			if (c == '.') break;
 
-    			if (!slash)
-    				name += c;
-    			else
-    				checksum += c;
-    		}
+    			// Convert hex checksum to an integer
+    			uint16_t final_checksum = 0;
+    			for (const char i : checksum)
+    			{
+    				final_checksum = (final_checksum << 4) | hex_char_to_val(i);
+    			}
 
-    		// Convert hex checksum to an integer
-    		uint16_t final_checksum = 0;
-    		for (const char i : checksum)
-    		{
-    			final_checksum = (final_checksum << 4) | hex_char_to_val(i);
-    		}
+    			auto cartridge_info = dmg.GetDMGInfo().cartridge_info.value();
+    			std::string game_name = cartridge_info.game_name;
+    			uint16_t game_checksum = cartridge_info.global_checksum;
 
-    		auto cartridge_info = dmg.GetDMGInfo().cartridge_info.value();
-    		std::string game_name = cartridge_info.game_name;
-    		uint16_t game_checksum = cartridge_info.global_checksum;
-
-    		if (game_name == name && final_checksum == game_checksum)
-    		{
-    			save_found = true;
-    			imgui_context.state_path = file.path();
-    			imgui_context.open_load_save_state = true;
-    			//ImGui::OpenPopup("Load Save State");
+    			if (game_name == name && final_checksum == game_checksum)
+    			{
+    				save_found = true;
+    				imgui_context.state_path = file.path();
+    				imgui_context.open_load_save_state = true;
+    				//ImGui::OpenPopup("Load Save State");
+    			}
     		}
     	}
 

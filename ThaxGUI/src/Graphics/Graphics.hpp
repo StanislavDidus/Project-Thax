@@ -1,6 +1,6 @@
 #pragma once
 
-#include "DMG/Utils/Log.hpp"
+#include "DMG/Utils/Logger.hpp"
 
 #define GLFW_INCLUDE_NONE
 #include <iostream>

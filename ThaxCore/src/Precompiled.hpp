@@ -30,4 +30,4 @@
 #include "InternalGlobals.hpp"
 #include "Utils/Math.hpp"
 #include "Utils/Byte.hpp"
-#include "DMG/Utils/Log.hpp"
+#include "DMG/Utils/Logger.hpp"

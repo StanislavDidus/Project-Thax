@@ -7,7 +7,7 @@
 #include "DMG/DMG.hpp"
 #include "Input/Input.hpp"
 #include "Graphics/Graphics.hpp"
-#include "DMG/Utils/Log.hpp"
+#include "DMG/Utils/Logger.hpp"
 #include "UI/UI.hpp"
 
 #define STB_IMAGE_IMPLEMENTATION
@@ -21,7 +21,6 @@ int main()
     timeBeginPeriod(1);
 #endif
 
-    //dmg::Log::Init();
     dmg::GraphicsContext graphics_context = dmg::InitializeGraphicsContext();
     dmg::ImGuiContext imgui_context = dmg::InitializeImGui(graphics_context);
 

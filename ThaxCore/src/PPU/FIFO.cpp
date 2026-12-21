@@ -133,7 +133,7 @@ namespace dmg
         case 2: return (reg.Read() & 0b110000) >> 4;
         case 3: return (reg.Read() & 0b11000000) >> 6;
         default:
-            DMG_ERROR("Program should never reach this point. PaletteRegister::GetColorByID()");
+            m_logger.Error("Program should never reach this point. PaletteRegister::GetColorByID()");
             return -1;
         }
     }

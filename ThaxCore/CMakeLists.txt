@@ -11,7 +11,7 @@ set(HEADER_FILES
         src/CPU/CPU.hpp
         src/MemoryBus/Bus.hpp
         include/DMG/DMG.hpp
-        include/DMG/Utils/Log.hpp
+        include/DMG/Utils/Logger.hpp
         src/CPU/ControlUnit.hpp
         src/Utils/Math.hpp
         src/CPU/Registers/ByteRegister.hpp
@@ -52,10 +52,12 @@ set(HEADER_FILES
         include/DMG/Input.hpp
         src/StateLoader/StateLoader.hpp
         src/StateLoader/IOHelpers.hpp
+        include/DMG/Utils/ConsoleSink.hpp
+        include/DMG/Utils/DMGError.hpp
 )
 
 set(SOURCE_FILES
-        src/Utils/Log.cpp
+        src/Utils/Logger.cpp
         src/CPU/ControlUnit.cpp
         src/DMG.cpp
         src/CPU/CPU.cpp
@@ -86,6 +88,7 @@ set(SOURCE_FILES
         src/Miscellaneous/SerialPort.cpp
         src/StateLoader/WriteState.cpp
         src/StateLoader/ReadState.cpp
+        src/Utils/ConsoleSink.cpp
 )
 
 set(ALL_FILES

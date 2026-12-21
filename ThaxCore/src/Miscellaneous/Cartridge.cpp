@@ -2,6 +2,7 @@
 
 #include <cassert>
 
+#include "DMG/Utils/DMGError.hpp"
 #include "MBC/MBC.hpp"
 #include "MBC/NOMBC.hpp"
 #include "MBC/MBC1.hpp"
@@ -27,7 +28,7 @@ namespace dmg
         std::ifstream file(path, std::ios::binary | std::ios::ate);
         if (!file)
         {
-            throw std::runtime_error{"Could not open file for reading."};
+            throw DMGError{"Could not open file for reading."};
         }
 
         const std::streamsize file_size = file.tellg();
@@ -39,7 +40,7 @@ namespace dmg
 
         if (file.bad())
         {
-            throw std::runtime_error{"Failed to ream from a file"};
+            throw DMGError{"Failed to ream from a file"};
         }
 
         ROM.resize(static_cast<size_t>(GetROMSize()));
@@ -48,7 +49,7 @@ namespace dmg
 
         m_is_rom_loaded = true;
 
-        DMG_INFO("ROM loaded: {}", path.filename().string());
+        m_logger.Info("ROM loaded: {}", path.filename().string());
     }
 
     void Cartridge::LoadBootrom(const std::filesystem::path& path)
@@ -58,7 +59,7 @@ namespace dmg
         std::ifstream file(path, std::ios::binary | std::ios::ate);
         if (!file)
         {
-            throw std::runtime_error{"Could not open file for reading."};
+            throw DMGError{"Could not open file for reading."};
         }
 
         std::streamsize file_size = file.tellg();
@@ -71,12 +72,12 @@ namespace dmg
 
         if (file.bad())
         {
-            throw std::runtime_error{"Failed to read from a file"};
+            throw DMGError{"Failed to read from a file"};
         }
 
         m_bootrom_mapped = true;
 
-        DMG_INFO("BOOTROM loaded: {}", path.filename().string());
+        m_logger.Info("BOOTROM loaded: {}", path.filename().string());
     }
 
     void Cartridge::UnmapBootrom()
@@ -242,7 +243,8 @@ namespace dmg
             m_mbc = std::make_unique<MBC5>(ROM, RAM, MBC::C_RUMBLE | MBC::C_RAM | MBC::C_BATTERY);
             break;
 
-        default: DMG_ERROR("This MBC type is not supported.") ;
+        default: m_logger.Error("This MBC type is not supported.");
+
         }
     }
 
@@ -259,7 +261,7 @@ namespace dmg
         case ROM_SIZE::BANKS_128: return byte{2_mib};
         case ROM_SIZE::BANKS_256: return byte{4_mib};
         case ROM_SIZE::BANKS_512: return byte{8_mib};
-        default: DMG_ERROR("Unknown rom size");
+        default: m_logger.Error("Unknown rom size");
         }
 
         return byte{0_b};
@@ -275,7 +277,7 @@ namespace dmg
         case RAM_SIZE::BANK_4:   return byte{32_kib};
         case RAM_SIZE::BANK_8:   return byte{64_kib};
         case RAM_SIZE::BANK_16:  return byte{128_kib};
-        default: DMG_ERROR("Unknown ram size");
+        default: m_logger.Error("Unknown ram size");
         }
 
         return byte{0_b};
