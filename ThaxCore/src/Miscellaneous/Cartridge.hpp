@@ -35,7 +35,7 @@ namespace dmg
         void SetRAM(std::span<uint8_t> data);
 
         [[nodiscard]] CartridgeInfo GetCartridgeInfo() const;
-        [[nodiscard]] std::array<char, 16> GetGameName() const;
+        [[nodiscard]] std::string GetGameName() const;
         [[nodiscard]] uint16_t GetChecksum() const;
     private:
         void CreateMBC();

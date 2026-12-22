@@ -2,6 +2,7 @@
 #include "StateLoader.hpp"
 #include "Precompiled.hpp"
 #include "DMG/DMG.hpp"
+#include "DMG/Utils/DMGError.hpp"
 
 namespace dmg
 {
@@ -180,13 +181,13 @@ namespace dmg
         f.write(tag, 4);
     }
 
-    void StateLoader::SaveState(const std::filesystem::path& folder_path) const
+    void StateLoader::SaveState(const std::filesystem::path& file_path) const
     {
         if (m_dmg.GetState() == DMG::PlayState::IDLE) return;
 
-        std::filesystem::create_directories(folder_path.parent_path());
+        std::filesystem::create_directories(file_path.parent_path());
 
-        std::ofstream f {folder_path, std::ios::binary | std::ios::out};
+        std::ofstream f {file_path, std::ios::binary | std::ios::out};
         if (!f)
         {
             throw std::runtime_error{"Could not open file for writing"};
@@ -208,7 +209,31 @@ namespace dmg
 
         if (f.bad())
         {
-            throw std::runtime_error{std::format("Failed to write a file at: {}", folder_path.string())};
+            throw std::runtime_error{std::format("Failed to write a file at: {}", file_path.string())};
+        }
+
+        f.close();
+    }
+
+
+    void StateLoader::SaveGame(const std::filesystem::path& folder_path) const
+    {
+        const auto cartridge_info = m_dmg.GetDMGInfo().cartridge_info.value();
+
+        std::ofstream f{folder_path, std::ios::binary | std::ios::out};
+        if (!f)
+        {
+            throw DMGError{std::format("Could not open file for writing at {}", folder_path.string())};
+        }
+
+        for (const auto& byte : cartridge_info.ram)
+        {
+            WriteInt8(f, byte);
+        }
+
+        if (f.bad())
+        {
+            throw DMGError{std::format("Failed writing to a file at {}", folder_path.string())};
         }
 
         f.close();

@@ -31,8 +31,8 @@ namespace dmg
         bool read = false;
         bool write = false;
     };
-
 }
+
 namespace dmg::globals
 {
     inline constexpr int TILE_SIZE = 8;
@@ -51,7 +51,6 @@ namespace dmg::globals
     inline constexpr uint32_t LCD_WIDTH = 160;
     inline constexpr uint32_t LCD_HEIGHT = 144;
 
-    using LCD_BUFFER = std::array<uint8_t, LCD_WIDTH * LCD_HEIGHT>;
-    using TILE_DATA_BUFFER = std::unique_ptr<std::vector<uint8_t>>;
-    using TILEMAP_BUFFER = std::unique_ptr<std::vector<uint8_t>>;
+    using FrameBuffer = std::array<uint8_t, LCD_WIDTH * LCD_HEIGHT>;
+    using PPUDataBuffer = std::unique_ptr<std::vector<uint8_t>>;
 }

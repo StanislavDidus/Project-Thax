@@ -15,8 +15,11 @@ namespace dmg
         explicit StateLoader(DMG& dmg, Cartridge& cartridg, DMAController& dma_controller);
         ~StateLoader() = default;
 
-        void SaveState(const std::filesystem::path& folder_path) const;
-        void LoadState(const std::filesystem::path& state_path);
+        void SaveState(const std::filesystem::path& file_path) const;
+        void LoadState(const std::filesystem::path& file_path);
+
+        void SaveGame(const std::filesystem::path& folder_path) const;
+        void LoadGameSave(const std::filesystem::path& folder_path);
     private:
         void WriteBufferData(std::ofstream& f) const;
         void WriteName(std::ofstream& f, std::string_view data) const;

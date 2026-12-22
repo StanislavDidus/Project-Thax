@@ -19,6 +19,9 @@ namespace dmg
         Reset();
     }
 
+    //static int tsh = 0;
+    //static bool tsh_b = false;
+
     void PPU::Update()
     {
         if (!LCDC.IsLCDEnabled())
@@ -27,118 +30,64 @@ namespace dmg
         for (int i = 0; i < 4; ++i)
         {
             UpdateMode(m_mode);
+            //if (tsh_b) tsh++;
 
             ProgressMode();
 
+
             if (STAT.Update(m_mode, LYC.Read() == LY.Read()))
             {
+                /*
+                if (m_mode == PPUMode::HBLANK)
+                {
+                    tsh_b = true;
+                }
+                */
+
                 m_interrupt_controller.SetIF(InterruptController::LCD);
             }
         }
     }
 
-    void PPU::SetLCDBufferUpdateCallback(const std::function<void(const globals::LCD_BUFFER&)>& func)
+    const globals::FrameBuffer& PPU::GetFrameBuffer() const
     {
-        m_lcd_buffer_update_callback = func;
+        return m_ready_frame_buffer;
     }
 
-    globals::TILE_DATA_BUFFER PPU::GetTileDataBuffer() const
+    globals::PPUDataBuffer PPU::GetTileDataBuffer() const
     {
-        globals::TILE_DATA_BUFFER tile_data_buffer = std::make_unique<std::vector<uint8_t>>();
-        tile_data_buffer->resize(globals::TILE_DATA_VIEW_WIDTH * globals::TILE_DATA_VIEW_HEIGHT);
-
-        for (int y = 0; y < globals::TILE_DATA_HEIGHT; ++y)
+        return std::move(GetPPUDataBuffer(
+            globals::TILE_DATA_WIDTH,
+            globals::TILE_DATA_HEIGHT,
+            [&](const int x, const int y)
         {
-            for (int row = 0; row < 8; ++row)
-            {
-                for (int x = 0; x < globals::TILE_DATA_WIDTH; ++x)
-                {
-                    int i = x + y * 16;
-                    Tile tile {static_cast<uint16_t>(i * 16)};
-
-                    const Tile::TileRow tile_row = tile.GetRow(row, VRAM);
-                    uint8_t low = tile_row.first;
-                    uint8_t high = tile_row.second;
-
-                    for (int j = 0; j < 8; ++j)
-                    {
-                        uint8_t color = (GetBit(high, (7 - j)) << 1) | GetBit(low, (7 - j));
-
-                        int px = x * 8 + j;
-                        int py = y * 8 + row;
-                        (*tile_data_buffer)[py * globals::TILE_DATA_VIEW_WIDTH + px] = color;
-                    }
-                }
-            }
-        }
-
-        return tile_data_buffer;
+            int i = x + y * 16;
+            return Tile{static_cast<uint16_t>(i * 16)};
+        }));
     }
 
-    globals::TILEMAP_BUFFER PPU::GetBGTilemapBuffer() const
+    globals::PPUDataBuffer PPU::GetBGTilemapBuffer() const
     {
-        globals::TILEMAP_BUFFER tilemap_buffer = std::make_unique<std::vector<uint8_t>>();
-        tilemap_buffer->resize(globals::TILEMAP_DATA_WIDTH * globals::TILEMAP_DATA_HEIGHT);
-
-        for (int y = 0; y < globals::TILEMAP_HEIGHT; ++y)
+        return std::move(GetPPUDataBuffer(
+            globals::TILEMAP_WIDTH,
+            globals::TILEMAP_HEIGHT,
+            [&](const int x, const int y)
         {
-            for (int row = 0; row < 8; ++row)
-            {
-                for (int x = 0; x < globals::TILEMAP_WIDTH; ++x)
-                {
-                    uint32_t tile_ref = VRAM[LCDC.GetBGTileMapArea() + x + y * globals::TILEMAP_WIDTH];
-                    Tile tile = GetTileWindowBG(tile_ref);
-
-                    const Tile::TileRow tile_row = tile.GetRow(row, VRAM);
-                    uint8_t low = tile_row.first;
-                    uint8_t high = tile_row.second;
-
-                    for (int j = 0; j < 8; ++j)
-                    {
-                        uint8_t color = GetColorByID(BGP, (GetBit(high, (7 - j)) << 1) | GetBit(low, (7 - j)));
-
-                        int px = x * 8 + j;
-                        int py = y * 8 + row;
-                        (*tilemap_buffer)[py * globals::TILEMAP_DATA_WIDTH + px] = color;
-                    }
-                }
-            }
-        }
-
-        return std::move(tilemap_buffer);
+            const uint32_t tile_ref = VRAM[LCDC.GetBGTileMapArea() + x + y * globals::TILEMAP_WIDTH];
+            return GetTileWindowBG(tile_ref);
+        }));
     }
 
-    globals::TILEMAP_BUFFER PPU::GetWindowTilemapBuffer() const
+    globals::PPUDataBuffer PPU::GetWindowTilemapBuffer() const
     {
-        globals::TILEMAP_BUFFER tilemap_buffer = std::make_unique<std::vector<uint8_t>>();
-        tilemap_buffer->resize(globals::TILEMAP_DATA_WIDTH * globals::TILEMAP_DATA_HEIGHT);
-
-        for (int y = 0; y < globals::TILEMAP_HEIGHT; ++y)
+        return std::move(GetPPUDataBuffer(
+            globals::TILEMAP_WIDTH,
+            globals::TILEMAP_HEIGHT,
+            [&](const int x, const int y)
         {
-            for (int row = 0; row < 8; ++row)
-            {
-                for (int x = 0; x < globals::TILEMAP_WIDTH; ++x)
-                {
-                    uint32_t tile_ref = VRAM[LCDC.GetWindowTileMapArea() + x + y * globals::TILEMAP_WIDTH];
-                    Tile tile = GetTileWindowBG(tile_ref);
-
-                    const Tile::TileRow tile_row = tile.GetRow(row, VRAM);
-                    uint8_t low = tile_row.first;
-                    uint8_t high = tile_row.second;
-
-                    for (int j = 0; j < 8; ++j)
-                    {
-                        uint8_t color = GetColorByID(BGP, (GetBit(high, (7 - j)) << 1) | GetBit(low, (7 - j)));
-
-                        int px = x * 8 + j;
-                        int py = y * 8 + row;
-                        (*tilemap_buffer)[py * globals::TILEMAP_DATA_WIDTH + px] = color;
-                    }
-                }
-            }
-        }
-
-        return std::move(tilemap_buffer);
+            const uint32_t tile_ref = VRAM[LCDC.GetWindowTileMapArea() + x + y * globals::TILEMAP_WIDTH];
+            return GetTileWindowBG(tile_ref);
+        }));
     }
 
     void PPU::Reset()
@@ -162,7 +111,7 @@ namespace dmg
         WY.Write(0x00);
         WX.Write(0x00);
 
-        m_lcd.fill(0);
+        m_working_frame_buffer.fill(0);
 
         m_objects.clear();
         m_dma_controller.Reset();
@@ -189,7 +138,9 @@ namespace dmg
     {
         switch (address)
         {
-        case 0x00: LCDC.Write(value); break;
+        case 0x00:
+            LCDC.Write(value);
+            break;
         case 0x01: STAT.Write(value); break;
         case 0x02: SCY.Write(value); break;
         case 0x03: SCX.Write(value); break;
@@ -279,8 +230,9 @@ namespace dmg
         case PPUMode::HBLANK:
             break;
         case PPUMode::VBLANK:
-            if (m_lcd_buffer_update_callback)
-                m_lcd_buffer_update_callback(m_lcd);
+            // Update frame buffer on every VBLANK
+            m_ready_frame_buffer = m_working_frame_buffer;
+
             m_interrupt_controller.SetIF(InterruptController::VBLANK);
             m_fifo.Reset();
             m_y_condition = false;
@@ -327,7 +279,7 @@ namespace dmg
                 }
 
                 m_pixel_fetcher.Step();
-                m_fifo.SendPixelToLCD(m_lcd);
+                m_fifo.SendPixelToLCD(m_working_frame_buffer);
 
                 if (WX.Read() < 7 && m_y_condition && LCDC.IsWindowEnabled() && !m_pixel_fetcher.IsInsideWindow())
                 {
@@ -357,7 +309,7 @@ namespace dmg
                 {
                     m_hblank_length = globals::HBLANK_LENGTH - (m_current_cycles - globals::DRAWING_PIXELS_LENGTH);
 
-                    m_current_cycles = 0;
+                    m_current_cycles = -1;
                     SetMode(PPUMode::HBLANK);
                     break;
                 }
@@ -406,6 +358,14 @@ namespace dmg
         case PPUMode::HBLANK:
             if (m_current_cycles >= m_hblank_length)
             {
+                /*
+                if (tsh_b)
+                {
+                    std::cout << tsh << std::endl;
+                    tsh = 0;
+                    tsh_b = false;
+                }
+                */
                 LY.Write(LY.Read() + 1);
 
                 if (LY.Read() >= 144)
@@ -483,8 +443,41 @@ namespace dmg
         return Tile{static_cast<uint16_t>(globals::TILE_BLOCK_2.m_start + offset)};
     }
 
-    Tile PPU::GetObjectTile(uint32_t index) const
+    Tile PPU::GetObjectTile(const uint32_t index)
     {
         return Tile{static_cast<uint16_t>(globals::TILE_BLOCK_0.m_start + index * 16)};
+    }
+
+    globals::PPUDataBuffer PPU::GetPPUDataBuffer(const int width, const int height,
+        const std::function<Tile(int x, int y)>& get_tile_func) const
+    {
+        const int data_width = width * globals::TILE_SIZE;
+        const int data_height = height * globals::TILE_SIZE;
+
+        auto buffer = std::make_unique<std::vector<uint8_t>>(data_width * data_height);
+
+        for (int y = 0; y < height; ++y)
+        {
+            for (int row = 0; row < 8; ++row)
+            {
+                for (int x = 0; x < width; ++x)
+                {
+                    Tile tile = get_tile_func(x,y);
+
+                    const auto [low, high] = tile.GetRow(row, VRAM);
+
+                    for (int j = 0; j < 8; ++j)
+                    {
+                        const uint8_t color = GetColorByID(BGP, (GetBit(high, 7 - j) << 1) | GetBit(low, 7 - j));
+
+                        const int px = x * 8 + j;
+                        const int py = y * 8 + row;
+                        (*buffer)[py * data_width + px] = color;
+                    }
+                }
+            }
+        }
+
+        return std::move(buffer);
     }
 }

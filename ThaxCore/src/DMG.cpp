@@ -64,7 +64,10 @@ namespace dmg
     void DMG::LoadROM(const std::filesystem::path& path)
     {
         if (m_cartridge)
+        {
             m_cartridge->Load(path);
+            LoadGameSave();
+        }
         else
             m_logger.Error("Trying to load ROM when cartridge is not existed.");
     }
@@ -109,6 +112,8 @@ namespace dmg
 
     void DMG::Reset()
     {
+        SaveGame();
+
         if (m_cpu) m_cpu->Reset();
         if (m_ppu) m_ppu->Reset();
         if (m_timer) m_timer->Reset();
@@ -234,26 +239,11 @@ namespace dmg
             throw DMGError{"Trying to load state without a state loader."};
     }
 
-    static std::string GetCurrentGameFormatedIdentificator(const DMG& dmg)
-    {
-        const auto cartridge_info = dmg.GetDMGInfo().cartridge_info.value();
-        const auto game_name = cartridge_info.game_name;
-        const uint16_t checksum = cartridge_info.global_checksum;
-
-        std::stringstream p;
-        p << std::string_view{game_name, strlen(game_name)}
-        << "-"
-        << std::hex << +checksum
-        << ".sna";
-
-        return p.str();
-    }
-
     void DMG::SaveState(const std::filesystem::path& folder_path)
     {
         if (m_state_loader && m_play_state != PlayState::IDLE)
         {
-            const std::filesystem::path path = folder_path / GetCurrentGameFormatedIdentificator(*this);
+            const std::filesystem::path path = folder_path / GetCurrentGameFormatedIdentificator(m_cartridge->GetGameName(), m_cartridge->GetChecksum());
 
             m_state_loader->SaveState(path);
         }
@@ -268,7 +258,7 @@ namespace dmg
                 return;
             }
 
-            const std::filesystem::path path = get_saves_path(GetCurrentGameFormatedIdentificator(*this));
+            const std::filesystem::path path = get_states_path(GetCurrentGameFormatedIdentificator(m_cartridge->GetGameName(), m_cartridge->GetChecksum()));
 
             m_state_loader->SaveState(path);
         }
@@ -276,36 +266,67 @@ namespace dmg
             throw DMGError{"Trying to save a state without a state loader."};
     }
 
-    void DMG::SetLCDBufferUpdateCallback(const std::function<void(const globals::LCD_BUFFER&)>& func)
+    void DMG::LoadGameSave()
     {
-        if (m_ppu)
-            m_ppu->SetLCDBufferUpdateCallback(func);
+        if (m_state_loader)
+        {
+            /*
+            if (m_play_state == PlayState::IDLE)
+            {
+                return;
+            }
+            */
+
+            const std::filesystem::path path = get_saves_path(GetCurrentGameFormatedIdentificator(m_cartridge->GetGameName(), m_cartridge->GetChecksum()));
+
+            m_state_loader->LoadGameSave(path);
+        }
         else
-            throw DMGError{"Trying to set lcdc buffer update callback without a PPU."};
+            throw DMGError{"Trying to load game save without a state loader."};
     }
 
-    globals::TILE_DATA_BUFFER DMG::GetTileDataBuffer() const
+    void DMG::SaveGame() const
+    {
+        if (m_state_loader && m_play_state != PlayState::IDLE)
+        {
+            const std::filesystem::path path = get_saves_path(GetCurrentGameFormatedIdentificator(m_cartridge->GetGameName(), m_cartridge->GetChecksum()));
+
+            m_state_loader->SaveGame(path);
+        }
+        else
+            throw DMGError{"Trying to save game without a state loader."};
+    }
+
+    const globals::FrameBuffer& DMG::GetFrameBuffer() const
+    {
+        if (m_ppu)
+            return m_ppu->GetFrameBuffer();
+
+        throw DMGError{"Trying to get Frame Buffer without an existing PPU."};
+    }
+
+    globals::PPUDataBuffer DMG::GetTileDataBuffer() const
     {
         if (m_ppu)
             return std::move(m_ppu->GetTileDataBuffer());
 
-        throw DMGError{"Trying to get LCD Buffer without an existing PPU."};
+        throw DMGError{"Trying to get Tile Data Buffer without an existing PPU."};
     }
 
-    globals::TILEMAP_BUFFER DMG::GetBGTilemapBuffer() const
+    globals::PPUDataBuffer DMG::GetBGTilemapBuffer() const
     {
         if (m_ppu)
             return std::move(m_ppu->GetBGTilemapBuffer());
 
-        throw DMGError{"Trying to get LCD Buffer without an existing PPU."};
+        throw DMGError{"Trying to get Background Tilemap Buffer without an existing PPU."};
     }
 
-    globals::TILEMAP_BUFFER DMG::GetWindowTilemapBuffer() const
+    globals::PPUDataBuffer DMG::GetWindowTilemapBuffer() const
     {
         if (m_ppu)
             return std::move(m_ppu->GetWindowTilemapBuffer());
 
-        throw DMGError{"Trying to get LCD Buffer without an existing PPU."};
+        throw DMGError{"Trying to get Window Tilemap Buffer without an existing PPU."};
     }
 
     void DMG::SetRegisters(const CPUInfo& register_info) const

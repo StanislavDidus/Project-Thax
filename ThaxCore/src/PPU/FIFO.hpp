@@ -24,7 +24,7 @@ namespace dmg
 
         void PushPixels(uint8_t low, uint8_t high);
         void PushObjectPixels(uint8_t low, uint8_t high, const Object& object);
-        bool SendPixelToLCD(globals::LCD_BUFFER& lcd); // Returns true on success
+        bool SendPixelToLCD(globals::FrameBuffer& lcd); // Returns true on success
 
         // This is needed when we are staring a scanline from a window which x position is less than 8
         void SetDiscardPixels(int value);

@@ -171,12 +171,12 @@ namespace dmg
         return cartridge_info;
     }
 
-    std::array<char, 16> Cartridge::GetGameName() const
+    std::string Cartridge::GetGameName() const
     {
-        std::array<char, 16> game_name {};
+        std::string game_name {};
 
-        for (int i = 0x134, j = 0; i <= 0x134 + 15; ++i, ++j)
-            game_name[j] += static_cast<char>(ROM[i]);
+        for (int i = 0x134; i <= 0x134 + 15; ++i)
+            game_name += static_cast<char>(ROM[i]);
         return game_name;
     }
 

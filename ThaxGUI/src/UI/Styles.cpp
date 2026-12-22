@@ -7,10 +7,10 @@ void dmg::SetupImGuiStyleWhite()
 	ImGuiStyle& style = ImGui::GetStyle();
 
 	style.Alpha = 1.0f;
-	style.DisabledAlpha = 1.0f;
+	style.DisabledAlpha = 0.4f;
 	style.WindowPadding = ImVec2(20.0f, 20.0f);
 	style.WindowRounding = 11.5f;
-	style.WindowBorderSize = 0.0f;
+	style.WindowBorderSize = 1.0f;
 	style.WindowMinSize = ImVec2(20.0f, 20.0f);
 	style.WindowTitleAlign = ImVec2(0.5f, 0.5f);
 	style.WindowMenuButtonPosition = ImGuiDir_None;
@@ -20,7 +20,7 @@ void dmg::SetupImGuiStyleWhite()
 	style.PopupBorderSize = 1.0f;
 	style.FramePadding = ImVec2(20.0f, 3.4f);
 	style.FrameRounding = 11.9f;
-	style.FrameBorderSize = 0.0f;
+	style.FrameBorderSize = 1.0f;
 	style.ItemSpacing = ImVec2(8.9f, 13.4f);
 	style.ItemInnerSpacing = ImVec2(7.1f, 1.8f);
 	style.CellPadding = ImVec2(12.1f, 9.2f);

@@ -24,10 +24,10 @@ namespace dmg
         ~PPU() = default;
 
         void Update();
-        void SetLCDBufferUpdateCallback(const std::function<void(const globals::LCD_BUFFER&)>& func);
-        [[nodiscard]] globals::TILE_DATA_BUFFER GetTileDataBuffer() const;
-        [[nodiscard]] globals::TILEMAP_BUFFER GetBGTilemapBuffer() const;
-        [[nodiscard]] globals::TILEMAP_BUFFER GetWindowTilemapBuffer() const;
+        [[nodiscard]] const globals::FrameBuffer& GetFrameBuffer() const;
+        [[nodiscard]] globals::PPUDataBuffer GetTileDataBuffer() const;
+        [[nodiscard]] globals::PPUDataBuffer GetBGTilemapBuffer() const;
+        [[nodiscard]] globals::PPUDataBuffer GetWindowTilemapBuffer() const;
 
         void Reset();
 
@@ -53,7 +53,9 @@ namespace dmg
         [[nodiscard]] std::optional<Object> GetObject();
 
         [[nodiscard]] Tile GetTileWindowBG(uint32_t index) const;
-        [[nodiscard]] Tile GetObjectTile(uint32_t index) const;
+        [[nodiscard]] static Tile GetObjectTile(uint32_t index);
+
+        globals::PPUDataBuffer GetPPUDataBuffer(int width, int height, const std::function<Tile(int x, int y)>& get_tile_func) const;
 
         InterruptController& m_interrupt_controller;
         DMAController& m_dma_controller;
@@ -90,14 +92,13 @@ namespace dmg
         uint32_t fetcher_x = 0;
         uint32_t fetcher_y = 0;
 
-        globals::LCD_BUFFER m_lcd {};
+        globals::FrameBuffer m_working_frame_buffer {};
+        globals::FrameBuffer m_ready_frame_buffer {};
 
-        uint32_t m_current_cycles = 0;
+        int m_current_cycles = 0;
         PPUMode m_mode = PPUMode::NONE;
 
         std::vector<Object> m_objects {};
-
-        std::function<void(const globals::LCD_BUFFER&)> m_lcd_buffer_update_callback {};
 
         friend class PixelFetcher;
         friend class FIFO;

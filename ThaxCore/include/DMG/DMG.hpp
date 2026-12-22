@@ -8,7 +8,6 @@
 #include <string>
 #include <memory>
 #include <filesystem>
-#include <functional>
 
 namespace dmg
 {
@@ -65,12 +64,14 @@ namespace dmg
         void LoadState(const std::filesystem::path& state_path);
         void SaveState(const std::filesystem::path& folder_path);
         void SaveStateFast() const;
+        void LoadGameSave();
+        void SaveGame() const;
 
         // Screen rendering and tile data
-        void SetLCDBufferUpdateCallback(const std::function<void(const globals::LCD_BUFFER&)>& func);
-        [[nodiscard]] globals::TILE_DATA_BUFFER GetTileDataBuffer() const;
-        [[nodiscard]] globals::TILEMAP_BUFFER GetBGTilemapBuffer() const;
-        [[nodiscard]] globals::TILEMAP_BUFFER GetWindowTilemapBuffer() const;
+        [[nodiscard]] const globals::FrameBuffer& GetFrameBuffer() const;
+        [[nodiscard]] globals::PPUDataBuffer GetTileDataBuffer() const;
+        [[nodiscard]] globals::PPUDataBuffer GetBGTilemapBuffer() const;
+        [[nodiscard]] globals::PPUDataBuffer GetWindowTilemapBuffer() const;
 
         // General info about registers
         void SetRegisters(const CPUInfo& register_info) const;

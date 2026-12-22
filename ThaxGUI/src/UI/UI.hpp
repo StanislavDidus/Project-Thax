@@ -132,9 +132,9 @@ namespace dmg
     	dmg.LoadROM(rom_path);
 
     	bool save_found = false;
-    	if (std::filesystem::exists(get_saves_directory()))
+    	if (std::filesystem::exists(get_states_directory()))
     	{
-    		for (const auto& file : std::filesystem::directory_iterator(get_saves_directory()))
+    		for (const auto& file : std::filesystem::directory_iterator(get_states_directory()))
     		{
     			if (std::filesystem::is_directory(file)) continue;
 

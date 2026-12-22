@@ -31,6 +31,17 @@ namespace dmg
         uint32_t m_size = 0;
     };
 
+    inline std::string GetCurrentGameFormatedIdentificator(std::string_view game_name, uint16_t checksum)
+    {
+        std::stringstream p;
+        p << std::string_view{game_name.data(), strlen(game_name.data())}
+        << "-"
+        << std::hex << +checksum
+        << ".sna";
+
+        return p.str();
+    }
+
     enum class ObjectSize : uint8_t
     {
         SIZE_8X8,

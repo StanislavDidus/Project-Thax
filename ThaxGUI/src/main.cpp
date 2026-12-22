@@ -44,13 +44,6 @@ int main()
     unsigned int bg_tilemap_texture = dmg::GenerateGLTexture(dmg::globals::TILEMAP_DATA_WIDTH, dmg::globals::TILEMAP_DATA_HEIGHT);
     unsigned int window_tilemap_texture = dmg::GenerateGLTexture(dmg::globals::TILEMAP_DATA_WIDTH, dmg::globals::TILEMAP_DATA_HEIGHT);
     unsigned int lcd_texture = dmg::GenerateGLTexture(dmg::globals::LCD_WIDTH, dmg::globals::LCD_HEIGHT);
-    dmg::globals::LCD_BUFFER lcd_buffer {};
-
-    dmg.SetLCDBufferUpdateCallback([&lcd_buffer] (const dmg::globals::LCD_BUFFER& new_buffer)
-    {
-        lcd_buffer = new_buffer;
-    });
-
     /*// Setup icon
     {
         int width, height, channels;
@@ -90,7 +83,7 @@ int main()
         dmg::GenerateTextureFromBuffer(window_tilemap_texture, dmg::globals::TILEMAP_DATA_WIDTH, dmg::globals::TILEMAP_DATA_HEIGHT, std::move(dmg.GetWindowTilemapBuffer()));
 
         glBindTexture(GL_TEXTURE_2D, lcd_texture);
-        auto lcd_buffer_rgb = dmg::ConvertBufferToRGB(lcd_buffer);
+        auto lcd_buffer_rgb = dmg::ConvertBufferToRGB(dmg.GetFrameBuffer());
         glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0,
             dmg::globals::LCD_WIDTH, dmg::globals::LCD_HEIGHT,
             GL_RGB, GL_UNSIGNED_BYTE, lcd_buffer_rgb.data());

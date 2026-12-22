@@ -2,6 +2,7 @@
 #include "StateLoader.hpp"
 #include "Precompiled.hpp"
 #include "DMG/DMG.hpp"
+#include "DMG/Utils/DMGError.hpp"
 #include "Miscellaneous/Cartridge.hpp"
 #include "Miscellaneous/DMAController.hpp"
 
@@ -169,14 +170,14 @@ namespace dmg
     }
 
 
-    void StateLoader::LoadState(const std::filesystem::path& state_path)
+    void StateLoader::LoadState(const std::filesystem::path& file_path)
     {
         if (!m_cartridge.IsROMLoaded())
         {
             throw std::runtime_error{"You cannot load state without a loaded ROM."};
         }
 
-        std::ifstream f {state_path, std::ios::binary | std::ios::in};
+        std::ifstream f {file_path, std::ios::binary | std::ios::in};
         if (!f)
         {
             throw std::runtime_error{"Could not open file for reading"};
@@ -193,10 +194,47 @@ namespace dmg
 
         if (f.bad())
         {
-            throw std::runtime_error{std::format("Failed to read from a file at: {}", state_path.string())};
+            throw std::runtime_error{std::format("Failed to read from a file at: {}", file_path.string())};
         }
 
         f.close();
     }
 
+
+    void StateLoader::LoadGameSave(const std::filesystem::path& folder_path)
+    {
+        if (!std::filesystem::exists(folder_path))
+        {
+            return;
+        }
+
+        if (!m_cartridge.IsROMLoaded())
+        {
+            throw std::runtime_error{"You cannot load state without a loaded ROM."};
+        }
+
+        std::ifstream f {folder_path, std::ios::binary | std::ios::in | std::ios::ate};
+        if (!f)
+        {
+            throw std::runtime_error{"Could not open file for reading"};
+        }
+
+        std::vector<uint8_t> data{};
+
+        const std::streamsize file_size = f.tellg();
+        data.resize(file_size);
+
+        f.seekg(0, std::ios::beg);
+
+        f.read(reinterpret_cast<char*>(data.data()), file_size);
+
+        m_cartridge.SetRAM(data);
+
+        if (f.bad())
+        {
+            throw std::runtime_error{std::format("Failed to read from a file at: {}", folder_path.string())};
+        }
+
+        f.close();
+    }
 }

@@ -69,7 +69,7 @@ namespace dmg
         }
     }
 
-    bool FIFO::SendPixelToLCD(globals::LCD_BUFFER& lcd)
+    bool FIFO::SendPixelToLCD(globals::FrameBuffer& lcd)
     {
         if (!CanPush() && !m_stopped)
         {
