@@ -49,7 +49,7 @@ namespace dmg
 
         m_is_rom_loaded = true;
 
-        m_logger.Info("ROM loaded: {}", path.filename().string());
+        DMG_TRACE(m_logger, "ROM loaded: {}", path.filename().string());
     }
 
     void Cartridge::LoadBootrom(const std::filesystem::path& path)
@@ -77,12 +77,14 @@ namespace dmg
 
         m_bootrom_mapped = true;
 
-        m_logger.Info("BOOTROM loaded: {}", path.filename().string());
+        DMG_TRACE(m_logger, "Bootrom loaded: {}", path.filename().string());
     }
 
     void Cartridge::UnmapBootrom()
     {
         m_bootrom_mapped = false;
+
+        DMG_TRACE(m_logger, "Cartridge::UnmapBootrom");
     }
 
     void Cartridge::Reset()
@@ -98,6 +100,8 @@ namespace dmg
         m_rom_bank = 1;
         m_ram_bank = 1;
         m_banking_mode = 0;
+
+        DMG_TRACE(m_logger, "Cartridge::Reset()");
     }
 
     bool Cartridge::IsROMLoaded() const
@@ -246,6 +250,8 @@ namespace dmg
         default: m_logger.Error("This MBC type is not supported.");
 
         }
+
+        DMG_TRACE(m_logger, "Cartridge::CreateMBC()");
     }
 
     byte Cartridge::GetROMSize() const

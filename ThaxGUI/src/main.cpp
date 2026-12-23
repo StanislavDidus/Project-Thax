@@ -14,6 +14,7 @@
 #define STB_IMAGE_IMPLEMENTATION
 #include <thread>
 
+#include "GUISink.hpp"
 #include "stb_image.h"
 
 int main()
@@ -36,6 +37,9 @@ int main()
     }
 
     dmg::InitializeImGuiTheme(current_config);
+
+    dmg::GUISink sink {};
+    dmg.SetLoggerSink(sink);
 
     constexpr std::chrono::duration<double> FRAME_DURATION {1.0 / 59.7};
     std::chrono::time_point<std::chrono::high_resolution_clock> frame_start = std::chrono::high_resolution_clock::now();
@@ -96,6 +100,7 @@ int main()
         ui_context.dmg = &dmg;
         ui_context.dmg_info = &dmg_info;
         ui_context.config = &current_config;
+        ui_context.sink = &sink;
 
         /*
         dmg::DrawAssetWindow(tile_data_texture);
@@ -106,7 +111,7 @@ int main()
         dmg::DrawMain(dmg, imgui_context, current_config);
         */
         dmg::DrawMain(ui_context, graphics_context);
-        dmg::DrawLibrary(ui_context, current_config, dmg, lcd_texture);
+        dmg::DrawLibrary(ui_context, lcd_texture);
         dmg::DrawVRAMViewer(ui_context, tile_data_texture, bg_tilemap_texture, window_tilemap_texture);
         dmg::DrawLogs(ui_context);
         dmg::DrawMemoryWindow(ui_context);

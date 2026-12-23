@@ -31,13 +31,13 @@ namespace dmg
         uint32_t m_size = 0;
     };
 
-    inline std::string GetCurrentGameFormatedIdentificator(std::string_view game_name, uint16_t checksum)
+    inline std::string GetCurrentGameFormatedIdentificator(std::string_view game_name, uint16_t checksum, std::string_view extension)
     {
         std::stringstream p;
         p << std::string_view{game_name.data(), strlen(game_name.data())}
         << "-"
         << std::hex << +checksum
-        << ".sna";
+        << extension;
 
         return p.str();
     }

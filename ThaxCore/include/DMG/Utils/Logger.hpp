@@ -60,7 +60,7 @@ namespace dmg
     };
 }
 
-#define DMG_TRACE(logger, ...) (logger).Write(dmg::LogLevel::TRACE, (__VA_ARGS__))
+#define DMG_TRACE(logger, ...) (logger).Log(dmg::LogLevel::TRACE, __VA_ARGS__)
 #define DMG_CHECK(cond) if(!(cond)) throw dmg::DMGError{"DMG Check Failed!"}
 #define DMG_ASSERT(cond) if(!(cond)) throw dmg::DMGError{"DMG Assertion Failed!"}
 

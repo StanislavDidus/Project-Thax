@@ -31,10 +31,10 @@ dmg::StandardBus::StandardBus(
 
 void dmg::StandardBus::Reset()
 {
-    for (int i = 0; i < globals::RAM_SIZE; ++i)
-    {
-        Write(i, 0);
-    }
+    RAM_N.fill(0);
+    WRAM.fill(0);
+    IO.fill(0);
+    HRAM.fill(0);
 }
 
 uint8_t dmg::StandardBus::Read(const uint16_t address) const

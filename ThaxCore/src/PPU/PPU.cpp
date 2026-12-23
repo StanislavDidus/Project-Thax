@@ -19,8 +19,6 @@ namespace dmg
         Reset();
     }
 
-    //static int tsh = 0;
-    //static bool tsh_b = false;
 
     void PPU::Update()
     {
@@ -30,20 +28,11 @@ namespace dmg
         for (int i = 0; i < 4; ++i)
         {
             UpdateMode(m_mode);
-            //if (tsh_b) tsh++;
 
             ProgressMode();
 
-
             if (STAT.Update(m_mode, LYC.Read() == LY.Read()))
             {
-                /*
-                if (m_mode == PPUMode::HBLANK)
-                {
-                    tsh_b = true;
-                }
-                */
-
                 m_interrupt_controller.SetIF(InterruptController::LCD);
             }
         }
@@ -103,7 +92,7 @@ namespace dmg
         STAT.Write(0x85);
         SCY.Write(0x00);
         SCX.Write(0x00);
-        LY.Write(0x91);
+        LY.Write(0x00);
         LYC.Write(0x00);
         BGP.Write(0xFC);
         OBP0.Write(0x00);
@@ -120,6 +109,8 @@ namespace dmg
 
         m_pixel_fetcher.Reset();
         m_fifo.Reset();
+
+        m_ready_frame_buffer.fill(0);
 
         SetMode(PPUMode::OAM_SCAN);
     }
@@ -358,14 +349,6 @@ namespace dmg
         case PPUMode::HBLANK:
             if (m_current_cycles >= m_hblank_length)
             {
-                /*
-                if (tsh_b)
-                {
-                    std::cout << tsh << std::endl;
-                    tsh = 0;
-                    tsh_b = false;
-                }
-                */
                 LY.Write(LY.Read() + 1);
 
                 if (LY.Read() >= 144)

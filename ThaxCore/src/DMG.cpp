@@ -67,6 +67,8 @@ namespace dmg
         {
             m_cartridge->Load(path);
             LoadGameSave();
+
+            DMG_TRACE(m_logger, "DMG::LoadROM({})", path.string());
         }
         else
             m_logger.Error("Trying to load ROM when cartridge is not existed.");
@@ -78,6 +80,8 @@ namespace dmg
         {
             m_cartridge->LoadBootrom(path);
             m_cpu->StartFromBootrom();
+
+            DMG_TRACE(m_logger, "DMG::LoadBootrom({})", path.string());
         }
         else
             m_logger.Error("Trying to load Bootrom when cartridge is not existed.");
@@ -125,6 +129,8 @@ namespace dmg
         if (m_bus) m_bus->Reset();
 
         SetState(PlayState::IDLE);
+
+        DMG_TRACE(m_logger, "DMG::Reset()");
     }
 
     void DMG::EndFrame()
@@ -234,7 +240,10 @@ namespace dmg
     void DMG::LoadState(const std::filesystem::path& state_path)
     {
         if (m_state_loader)
+        {
             m_state_loader->LoadState(state_path);
+            DMG_TRACE(m_logger, "DMG::LoadState()");
+        }
         else
             throw DMGError{"Trying to load state without a state loader."};
     }
@@ -243,10 +252,12 @@ namespace dmg
     {
         if (m_state_loader && m_play_state != PlayState::IDLE)
         {
-            const std::filesystem::path path = folder_path / GetCurrentGameFormatedIdentificator(m_cartridge->GetGameName(), m_cartridge->GetChecksum());
+            const std::filesystem::path path = folder_path / GetCurrentGameFormatedIdentificator(m_cartridge->GetGameName(), m_cartridge->GetChecksum(), ".sna");
 
             m_state_loader->SaveState(path);
         }
+
+        DMG_TRACE(m_logger, "DMG::SaveState()");
     }
 
     void DMG::SaveStateFast() const
@@ -258,9 +269,11 @@ namespace dmg
                 return;
             }
 
-            const std::filesystem::path path = get_states_path(GetCurrentGameFormatedIdentificator(m_cartridge->GetGameName(), m_cartridge->GetChecksum()));
+            const std::filesystem::path path = get_states_path(GetCurrentGameFormatedIdentificator(m_cartridge->GetGameName(), m_cartridge->GetChecksum(), ".sna"));
 
             m_state_loader->SaveState(path);
+
+            DMG_TRACE(m_logger, "DMG::SaveStateFast()");
         }
         else
             throw DMGError{"Trying to save a state without a state loader."};
@@ -270,16 +283,16 @@ namespace dmg
     {
         if (m_state_loader)
         {
-            /*
-            if (m_play_state == PlayState::IDLE)
+            const std::filesystem::path path = get_saves_path(GetCurrentGameFormatedIdentificator(m_cartridge->GetGameName(), m_cartridge->GetChecksum(), ".sav"));
+
+            if (!std::filesystem::exists(path))
             {
                 return;
             }
-            */
-
-            const std::filesystem::path path = get_saves_path(GetCurrentGameFormatedIdentificator(m_cartridge->GetGameName(), m_cartridge->GetChecksum()));
 
             m_state_loader->LoadGameSave(path);
+
+            DMG_TRACE(m_logger, "DMG::LoadGameSave()");
         }
         else
             throw DMGError{"Trying to load game save without a state loader."};
@@ -289,12 +302,12 @@ namespace dmg
     {
         if (m_state_loader && m_play_state != PlayState::IDLE)
         {
-            const std::filesystem::path path = get_saves_path(GetCurrentGameFormatedIdentificator(m_cartridge->GetGameName(), m_cartridge->GetChecksum()));
+            const std::filesystem::path path = get_saves_path(GetCurrentGameFormatedIdentificator(m_cartridge->GetGameName(), m_cartridge->GetChecksum(), ".sav"));
 
             m_state_loader->SaveGame(path);
         }
-        else
-            throw DMGError{"Trying to save game without a state loader."};
+
+        DMG_TRACE(m_logger, "DMG::SaveGame()");
     }
 
     const globals::FrameBuffer& DMG::GetFrameBuffer() const

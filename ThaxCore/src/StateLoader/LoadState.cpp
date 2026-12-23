@@ -203,11 +203,6 @@ namespace dmg
 
     void StateLoader::LoadGameSave(const std::filesystem::path& folder_path)
     {
-        if (!std::filesystem::exists(folder_path))
-        {
-            return;
-        }
-
         if (!m_cartridge.IsROMLoaded())
         {
             throw std::runtime_error{"You cannot load state without a loaded ROM."};

@@ -15,6 +15,7 @@ set(HEADER_FILES
         src/UI/UIAssets.hpp
         src/UI/FileBrowser.hpp
         src/UI/Styles.hpp
+        src/Sink.hpp
 )
 
 set(SOURCE_FILES

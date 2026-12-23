@@ -5,6 +5,7 @@
 #include <span>
 
 #include "FileBrowser.hpp"
+#include "GUISink.hpp"
 #include "DMG/DMG.hpp"
 
 #include "imgui.h"
@@ -30,6 +31,7 @@ namespace dmg
     	DMG* dmg = nullptr;
     	DMGInfo* dmg_info = nullptr;
     	Config* config = nullptr;
+    	GUISink* sink = nullptr;
 
         std::unique_ptr<ROMEntry> root_entry = nullptr;
     	std::filesystem::path state_path {};
@@ -123,6 +125,14 @@ namespace dmg
     	if (c >= 'A' && c <= 'F') return c - 'A' + 10;
     	return 0;
     }
+
+	inline void LaunchDMG(UIContext& ui_context)
+	{
+		auto& dmg = *ui_context.dmg;
+		auto& config = *ui_context.config;
+		if (config.bootrom_load_option == 1) dmg.LoadBootrom(config.bootrom_file);
+		dmg.SetState(dmg::DMG::PlayState::PLAY);
+	}
 
 	inline void LoadROM(const std::filesystem::path& rom_path, UIContext& ui_context)
     {
@@ -233,18 +243,18 @@ namespace dmg
 	    	ImGui::Unindent();
 	    }
     }
-    inline void DrawLibrary(UIContext& imgui_context, const Config& config, DMG& dmg, GLuint viewport_texture)
+    inline void DrawLibrary(UIContext& ui_context, const GLuint viewport_texture)
     {
 	    if (ImGui::Begin("Library"))
 	    {
-	    	if (dmg.GetState() == DMG::PlayState::IDLE)
+	    	if (ui_context.dmg->GetState() == DMG::PlayState::IDLE)
 	    	{
 	    		static ROMEntry* selected_rom_entry = nullptr;
-	    		if (imgui_context.root_entry != nullptr)
+	    		if (ui_context.root_entry != nullptr)
 	    		{
-	    			for ( const auto& child : imgui_context.root_entry->children )
+	    			for ( const auto& child : ui_context.root_entry->children )
 	    			{
-	    				PrintEntry(child.get(), &selected_rom_entry, imgui_context);
+	    				PrintEntry(child.get(), &selected_rom_entry, ui_context);
 	    			}
 	    		}
 	    	}
@@ -443,15 +453,13 @@ namespace dmg
     		if (ImGui::Button("Load Save"))
     		{
     			dmg.LoadState(ui_context.state_path);
-    			if (config.bootrom_load_option == 1) dmg.LoadBootrom(config.bootrom_file);
-    			dmg.SetState(DMG::PlayState::PLAY);
+				LaunchDMG(ui_context);
     			ImGui::CloseCurrentPopup();
     		}
     		ImGui::SameLine();
     		if (ImGui::Button("Fresh Boot"))
     		{
-    			if (config.bootrom_load_option == 1) dmg.LoadBootrom(config.bootrom_file);
-    			dmg.SetState(DMG::PlayState::PLAY);
+				LaunchDMG(ui_context);
     			ImGui::CloseCurrentPopup();
     		}
     		ImGui::SameLine();
@@ -483,8 +491,7 @@ namespace dmg
     	{
     		dmg.LoadROM(load_rom_with_state_fb.GetSelected());
     		dmg.LoadState(path_to_state.value());
-    		if (config.bootrom_load_option == 1) dmg.LoadBootrom(config.bootrom_file);
-    		dmg.SetState(DMG::PlayState::PLAY);
+			LaunchDMG(ui_context);
     		path_to_state = std::nullopt;
 
     		load_rom_with_state_fb.ClearSelected();
@@ -493,8 +500,7 @@ namespace dmg
 		if (load_rom_fb.HasSelected())
 		{
 			dmg.LoadROM(load_rom_fb.GetSelected());
-			if (config.bootrom_load_option == 1) dmg.LoadBootrom(config.bootrom_file);
-			dmg.SetState(DMG::PlayState::PLAY);
+			LaunchDMG(ui_context);
 			load_rom_fb.ClearSelected();
 		}
 
