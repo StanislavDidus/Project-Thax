@@ -4,9 +4,14 @@
 
 namespace dmg
 {
-    Timer::Timer(Logger& logger, InterruptController& interrupt_controller)
+    Timer::Timer(
+        Logger& logger,
+        InterruptController& interrupt_controller,
+        const std::function<void()>& DIV_APU_tick_function
+        )
         : m_logger(logger)
         , m_interrupt_controller(interrupt_controller)
+        , m_DIV_APU_tick_function(DIV_APU_tick_function)
     {
         Reset();
     }
@@ -25,7 +30,14 @@ namespace dmg
 
         for (int i = 0; i < 4; ++i)
         {
+            // Check if we need to increment DIV-APU
+            if (GetBit(DIV, 12) && !GetBit(DIV + 1, 12))
+            {
+                m_DIV_APU_tick_function();
+            }
+
             DIV++;
+
             UpdateSignal();
         }
     }

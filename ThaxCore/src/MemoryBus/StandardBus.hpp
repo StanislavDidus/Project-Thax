@@ -6,6 +6,7 @@
 
 namespace dmg
 {
+    class APU;
     class Cartridge;
     class InterruptController;
     class Timer;
@@ -25,7 +26,8 @@ namespace dmg
             SerialPort& serial_port,
             Joypad& joypad,
             PPU& ppu,
-            DMAController& dma_controller
+            DMAController& dma_controller,
+            APU& apu
             );
         ~StandardBus() override = default;
 
@@ -44,10 +46,10 @@ namespace dmg
         Joypad& m_joypad;
         PPU& m_ppu;
         DMAController& m_dma_controller;
+        APU& m_apu;
 
         std::array<uint8_t, globals::EXTERNAL_RAM.m_size> RAM_N {};
         std::array<uint8_t, globals::WRAM.m_size> WRAM   {};
-        std::array<uint8_t, globals::IO.m_size> IO       {};
         std::array<uint8_t, globals::HRAM.m_size> HRAM   {};
     };
 }

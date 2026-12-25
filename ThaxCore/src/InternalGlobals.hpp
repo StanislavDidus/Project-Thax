@@ -118,8 +118,6 @@ namespace dmg
 
 namespace dmg::globals
 {
-
-
     // -------------------- PPU ------------------------ //
     inline constexpr uint32_t HBLANK_LENGTH = 204;
     inline constexpr uint32_t VBLANK_LENGTH = 4560;
@@ -191,7 +189,8 @@ namespace dmg::globals
     inline constexpr Region OAM {0xFE00, 0x00A0};
     inline constexpr Region UNUSABLE {0xFEA0, 0x0060};
     inline constexpr Region IO {0xFF00, 0x0080};
-    inline constexpr Region PPU_IO {0xFF40, 12};
+    inline constexpr Region PPU_IO {0xFF40, 0xC};
+    inline constexpr Region APU_IO {0xFF10, 0x40};
     inline constexpr Region HRAM {0xFF80, 0x007F};
     inline constexpr Region IE {0xFFFF, 0x0001};
 
@@ -202,6 +201,12 @@ namespace dmg::globals
     inline constexpr uint32_t T_CYCLES_PER_FRAME = 70'221;
     inline constexpr uint32_t M_CYCLES_PER_FRAME = 17'555;
     inline constexpr float FRAMES_PER_SECOND = 59.73f;
+
+    // -------------------- APU ------------------------ //
+    inline constexpr Region WAVE_PATTERN_RAM {0x20, 0x10};
+    inline constexpr int DEVICE_SAMPLE_RATE = 44100;
+    inline constexpr int WAVE_PERIOD_DIVIDER_CLOCK = 2'097'152;
+    inline constexpr double T_CYCLES_PER_SAMPLE = static_cast<double>(T_CYCLES_PER_SECOND) / DEVICE_SAMPLE_RATE;
 
     // -------------------- ASSERTIONS ------------------------ //
 

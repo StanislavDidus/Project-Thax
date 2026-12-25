@@ -11,6 +11,7 @@
 
 namespace dmg
 {
+    class APU;
     class StateLoader;
     class Cartridge;
     class Bus;
@@ -60,6 +61,9 @@ namespace dmg
 
         [[nodiscard]] PlayState GetState() const { return m_play_state; }
 
+        // Audio
+        std::pair<float, float> PopAudioSample();
+
         // Saving and loading states
         void LoadState(const std::filesystem::path& state_path);
         void SaveState(const std::filesystem::path& folder_path);
@@ -100,6 +104,7 @@ namespace dmg
         void UpdateSystem();
 
         std::unique_ptr<Cartridge> m_cartridge {};
+        std::unique_ptr<APU> m_apu {};
         std::unique_ptr<Timer> m_timer {};
         std::unique_ptr<SerialPort> m_serial_port {};
         std::unique_ptr<Joypad> m_joypad {};

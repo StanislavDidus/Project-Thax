@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 4.2)
 
 add_subdirectory(glfw EXCLUDE_FROM_ALL)
+add_subdirectory(miniaudio EXCLUDE_FROM_ALL)
 
 set(IMGUI_HEADER_FILES
         imgui/imgui.h

@@ -16,6 +16,7 @@
 
 #include "GUISink.hpp"
 #include "stb_image.h"
+#include "Audio/Audio.hpp"
 
 int main()
 {
@@ -23,10 +24,11 @@ int main()
     timeBeginPeriod(1);
 #endif
 
+    dmg::DMG dmg {dmg::DMG::InitState::STANDARD};
+
     dmg::GraphicsContext graphics_context = dmg::InitializeGraphicsContext();
     dmg::UIContext ui_context = dmg::InitializeImGui(graphics_context);
-
-    dmg::DMG dmg = dmg::DMG{dmg::DMG::InitState::STANDARD};
+    dmg::AudioContext audio_context = dmg::InitializeAudio(dmg);
 
     auto config = dmg::LoadConfig();
     dmg::Config current_config {};
@@ -206,6 +208,7 @@ int main()
 
     dmg::DestroyImGui();
     dmg::DestroyGraphicsContext(graphics_context);
+    dmg::DestroyAudio(audio_context);
 
     dmg::SaveConfig(current_config);
 

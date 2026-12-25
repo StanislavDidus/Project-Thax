@@ -19,3 +19,6 @@
 [submodule "ThaxTests/externals/args"]
 	path = ThaxTests/externals/args
 	url = https://github.com/Taywee/args.git
+[submodule "ThaxGUI/externals/miniaudio"]
+	path = ThaxGUI/externals/miniaudio
+	url = https://github.com/mackron/miniaudio.git

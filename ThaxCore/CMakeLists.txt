@@ -55,6 +55,7 @@ set(HEADER_FILES
         include/DMG/Utils/ConsoleSink.hpp
         include/DMG/Utils/DMGError.hpp
         include/DMG/Utils/Paths.hpp
+        src/APU/APU.hpp
 )
 
 set(SOURCE_FILES
@@ -91,6 +92,7 @@ set(SOURCE_FILES
         src/StateLoader/LoadState.cpp
         src/Utils/ConsoleSink.cpp
         src/Utils/Paths.cpp
+        src/APU/APU.cpp
 )
 
 set(ALL_FILES

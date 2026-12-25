@@ -15,7 +15,8 @@ set(HEADER_FILES
         src/UI/UIAssets.hpp
         src/UI/FileBrowser.hpp
         src/UI/Styles.hpp
-        src/Sink.hpp
+        src/GUISink.hpp
+        src/Audio/Audio.hpp
 )
 
 set(SOURCE_FILES
@@ -46,4 +47,4 @@ target_include_directories(ThaxGUI PRIVATE
         externals/glad/include
 )
 
-target_link_libraries(ThaxGUI PUBLIC ThaxCore glfw imgui stb_img)
+target_link_libraries(ThaxGUI PRIVATE ThaxCore glfw imgui stb_img miniaudio)

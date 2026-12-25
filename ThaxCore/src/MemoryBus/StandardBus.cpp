@@ -7,6 +7,7 @@
 #include "Miscellaneous/Joypad.hpp"
 #include "Miscellaneous/SerialPort.hpp"
 #include "Miscellaneous/DMAController.hpp"
+#include "APU/APU.hpp"
 
 dmg::StandardBus::StandardBus(
     Logger& logger,
@@ -16,7 +17,9 @@ dmg::StandardBus::StandardBus(
     SerialPort& serial_port,
     Joypad& joypad,
     PPU& ppu,
-    DMAController& dma_controller)
+    DMAController& dma_controller,
+    APU& apu
+    )
     : m_logger(logger)
     , m_cartridge(cartridge)
     , m_interrupt_controller(interrupt_controller)
@@ -25,6 +28,7 @@ dmg::StandardBus::StandardBus(
     , m_joypad(joypad)
     , m_ppu(ppu)
     , m_dma_controller(dma_controller)
+    , m_apu(apu)
 {
 
 }
@@ -33,7 +37,6 @@ void dmg::StandardBus::Reset()
 {
     RAM_N.fill(0);
     WRAM.fill(0);
-    IO.fill(0);
     HRAM.fill(0);
 }
 
@@ -77,6 +80,10 @@ uint8_t dmg::StandardBus::Read(const uint16_t address) const
         {
             return m_ppu.ReadIO(address - globals::PPU_IO.m_start);
         }
+        if (globals::APU_IO.Contains(address))
+        {
+            return m_apu.Read(address - globals::APU_IO.m_start);
+        }
 
         switch (address)
         {
@@ -100,8 +107,7 @@ uint8_t dmg::StandardBus::Read(const uint16_t address) const
             return 0x90;
         case 0xFF50:
             return m_cartridge.GetBootromRegisterValue();
-        default:
-            return IO[address - globals::IO.m_start];
+        default: return globals::GARBAGE;
         }
     }
     if (globals::HRAM.Contains(address))
@@ -152,6 +158,10 @@ void dmg::StandardBus::Write(const uint16_t address, const uint8_t value)
         {
             m_ppu.WriteIO(address - globals::PPU_IO.m_start, value);
         }
+        if (globals::APU_IO.Contains(address))
+        {
+            m_apu.Write(address - globals::APU_IO.m_start, value);
+        }
 
         switch (address)
         {
@@ -182,9 +192,7 @@ void dmg::StandardBus::Write(const uint16_t address, const uint8_t value)
         case 0xFF50:
             m_cartridge.UnmapBootrom();
             break;
-        default:
-            IO[address - globals::IO.m_start] = value;
-            break;
+        default: ;
         }
     }
     else if (globals::HRAM.Contains(address))

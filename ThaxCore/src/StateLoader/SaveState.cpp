@@ -220,6 +220,7 @@ namespace dmg
     {
         const auto cartridge_info = m_dmg.GetDMGInfo().cartridge_info.value();
 
+        std::filesystem::create_directories(folder_path.parent_path());
         std::ofstream f{folder_path, std::ios::binary | std::ios::out};
         if (!f)
         {

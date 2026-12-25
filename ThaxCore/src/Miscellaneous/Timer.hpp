@@ -1,5 +1,6 @@
 #pragma once
 
+
 #include <cstdint>
 
 #include "InterruptController.hpp"
@@ -11,7 +12,7 @@ namespace dmg
     class Timer
     {
     public:
-        explicit Timer(Logger& logger, InterruptController& interrupt_controller);
+        explicit Timer(Logger& logger, InterruptController& interrupt_controller, const std::function<void()>& DIV_APU_tick_function);
         ~Timer() = default;
 
         void Update();
@@ -19,7 +20,16 @@ namespace dmg
         void Reset();
 
         [[nodiscard]] uint8_t ReadDIV() const { return (DIV >> 8) & 0xFF; }
-        void WriteDIV(const uint8_t) { DIV = 0; UpdateSignal(); }
+        void WriteDIV(const uint8_t)
+        {
+            // Bit 11 goes from 1 to 0 so we increment DIV-APU
+            if (GetBit(DIV, 11))
+                m_DIV_APU_tick_function();
+
+            DIV = 0;
+            UpdateSignal();
+
+        }
 
         [[nodiscard]] uint8_t ReadTIMA() const { return TIMA; }
         void WriteTIMA(uint8_t value);
@@ -33,8 +43,6 @@ namespace dmg
         [[nodiscard]] TimerInfo GetTimerInfo() const;
 
     private:
-        static constexpr uint32_t DIV_CLOCK_FREQUENCY = 256;
-
         [[nodiscard]] bool IsClockEnabled() const { return GetBit(TAC, 2); }
         [[nodiscard]] uint8_t GetSelectedBit() const;
         void IncrementTima();
@@ -48,6 +56,8 @@ namespace dmg
         bool m_and_result = false;
         bool m_overflow = false;
         bool m_reload = false;
+
+        std::function<void()> m_DIV_APU_tick_function {};
 
         Logger& m_logger;
         InterruptController& m_interrupt_controller;

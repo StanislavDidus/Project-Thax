@@ -17,6 +17,7 @@
 #include "Miscellaneous/DMAController.hpp"
 #include "StateLoader/StateLoader.hpp"
 #include "../include/DMG/Utils/Paths.hpp"
+#include "APU/APU.hpp"
 
 namespace dmg
 {
@@ -26,8 +27,9 @@ namespace dmg
         if (init_state == InitState::STANDARD)
         {
             m_cartridge = std::make_unique<Cartridge>(m_logger);
+            m_apu = std::make_unique<APU>();
             m_interrupt_controller = std::make_unique<InterruptController>();
-            m_timer = std::make_unique<Timer>(m_logger, *m_interrupt_controller);
+            m_timer = std::make_unique<Timer>(m_logger, *m_interrupt_controller, [&]{m_apu->TickDIV();});
             m_serial_port = std::make_unique<SerialPort>(*m_interrupt_controller);
             m_joypad = std::make_unique<Joypad>(*m_interrupt_controller);
             m_dma_controller = std::make_unique<DMAController>(m_logger);
@@ -40,7 +42,8 @@ namespace dmg
                 *m_serial_port,
                 *m_joypad,
                 *m_ppu,
-                *m_dma_controller
+                *m_dma_controller,
+                *m_apu
                 );
             m_dma_controller->Initialize(m_bus);
             m_cpu = std::make_unique<CPU>(m_logger, *m_bus, *m_interrupt_controller, [this]{UpdateSystem();});
@@ -84,7 +87,9 @@ namespace dmg
             DMG_TRACE(m_logger, "DMG::LoadBootrom({})", path.string());
         }
         else
-            m_logger.Error("Trying to load Bootrom when cartridge is not existed.");
+        {
+            throw DMGError{"Trying to load Bootrom when cartridge is not existed."};
+        }
     }
 
     void DMG::StartFrame()
@@ -140,14 +145,11 @@ namespace dmg
 
     void DMG::UpdateSystem()
     {
-        if (m_timer)
-            m_timer->Update();
-        if (m_serial_port)
-            m_serial_port->Update();
-        if (m_ppu)
-            m_ppu->Update();
-        if (m_dma_controller)
-            m_dma_controller->Update();
+        if (m_timer) m_timer->Update();
+        if (m_serial_port) m_serial_port->Update();
+        if (m_ppu) m_ppu->Update();
+        if (m_dma_controller) m_dma_controller->Update();
+        if (m_apu) m_apu->Update();
     }
 
     void DMG::StepInstruction()
@@ -235,6 +237,13 @@ namespace dmg
         default:
             break;
         }
+    }
+
+    std::pair<float, float> DMG::PopAudioSample()
+    {
+        if (m_apu)
+            return m_apu->PopAudioSample();
+        throw DMGError{"Trying to get audio samples without APU."};
     }
 
     void DMG::LoadState(const std::filesystem::path& state_path)
