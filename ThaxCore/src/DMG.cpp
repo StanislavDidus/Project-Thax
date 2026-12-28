@@ -101,12 +101,14 @@ namespace dmg
         if (m_play_state == PlayState::PLAY)
         {
             StartFrame();
+            m_apu->StartFrame();
 
             while (m_cycles < globals::T_CYCLES_PER_FRAME)
             {
                 StepInstruction();
             }
 
+            m_apu->EndFrame();
             EndFrame();
         }
         else if (m_play_state == PlayState::PAUSE)
@@ -239,11 +241,27 @@ namespace dmg
         }
     }
 
+    void DMG::SetAudioMixer(const std::shared_ptr<Mixer>& mixer)
+    {
+        if (m_apu)
+            m_apu->SetMixer(mixer);
+        else
+            throw DMGError{"Trying to set audio mixer without APU."};
+    }
+
     std::pair<float, float> DMG::PopAudioSample()
     {
         if (m_apu)
             return m_apu->PopAudioSample();
         throw DMGError{"Trying to get audio samples without APU."};
+    }
+
+    void DMG::EnableCSoundChannel(const uint8_t mask)
+    {
+        if (m_apu)
+            m_apu->EnableChannel(mask);
+        else
+            throw DMGError{"Trying to enable a sound channel without APU."};
     }
 
     void DMG::LoadState(const std::filesystem::path& state_path)
@@ -367,7 +385,8 @@ namespace dmg
             .joypad_info               = m_joypad      ? m_joypad->GetJoypadInfo()          : std::optional<JoypadInfo>{},
             .serial_port_info          = m_serial_port ? m_serial_port->GetSerialPortInfo() : std::optional<SerialPortInfo>{},
             .ppu_info                  = m_ppu         ? m_ppu->GetPPUInfo()                : std::optional<PPUInfo>{},
-            .cartridge_info            = m_cartridge   ? m_cartridge->GetCartridgeInfo()    : std::optional<CartridgeInfo>{}
+            .cartridge_info            = m_cartridge   ? m_cartridge->GetCartridgeInfo()    : std::optional<CartridgeInfo>{},
+            .apu_info                  = m_apu         ? m_apu->GetAPUInfo()                : std::optional<APUInfo>{}
         };
     }
 
@@ -376,9 +395,14 @@ namespace dmg
         return m_cpu->GetCPUInfo();
     }
 
-    void DMG::SetLoggerSink(Sink& sink)
+    void DMG::SetLoggerSink(const std::shared_ptr<Sink>& sink)
     {
         m_logger.SetSink(sink);
+    }
+
+    void DMG::RemoveSink()
+    {
+        m_logger.RemoveSink();
     }
 
     void DMG::CaptureSerialOutput(const bool value)

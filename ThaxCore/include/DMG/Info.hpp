@@ -5,6 +5,8 @@
 #include <span>
 #include <string>
 
+#include "ExternalGlobals.hpp"
+
 namespace dmg
 {
     struct MBCRegister
@@ -91,6 +93,21 @@ namespace dmg
         uint8_t P1 = 1;
     };
 
+    struct APUInfo
+    {
+        uint16_t AUDVOL = 0;
+        uint16_t AUDTERM = 0;
+        uint16_t AUDENA = 0;
+
+        uint16_t AUD3ENA = 0;
+        uint16_t AUD3LEN = 0;
+        uint16_t AUD3LEVEL = 0;
+        uint16_t AUD3LOW = 0;
+        uint16_t AUD3HIGH = 0;
+
+        std::array<uint8_t, globals::WAVE_RAM_SIZE> wave_ram;
+    };
+
     struct DMGInfo
     {
         CPUInfo cpu_info {};
@@ -101,5 +118,6 @@ namespace dmg
         std::optional<SerialPortInfo> serial_port_info {};
         std::optional<PPUInfo> ppu_info {};
         std::optional<CartridgeInfo> cartridge_info {};
+        std::optional<APUInfo> apu_info {};
     };
 }

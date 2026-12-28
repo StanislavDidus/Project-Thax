@@ -9,14 +9,13 @@ namespace dmg
         m_name = name;
     }
 
-    Logger::Logger(const std::string_view name, Sink& sink)
+    void Logger::SetSink(const std::shared_ptr<Sink>& sink)
     {
-        m_name = name;
-        m_sink = &sink;
+        m_sink = sink;
     }
 
-    void Logger::SetSink(Sink& sink)
+    void Logger::RemoveSink()
     {
-        m_sink = &sink;
+        m_sink.reset();
     }
 }

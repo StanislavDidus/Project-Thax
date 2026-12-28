@@ -3,21 +3,34 @@
 #include <queue>
 
 #include "../CPU/Registers/TwoByteRegister.hpp"
+#include "DMG/Info.hpp"
 
 namespace dmg
 {
+    class WaveChannel;
+    class Mixer;
+    class Channel;
+    class PulseChannel;
+
     class APU
     {
     public:
-        APU() = default;
-        ~APU() = default;
+        APU();
+        ~APU();
 
         void Reset();
 
+        void StartFrame();
+        void EndFrame();
         void Update();
         void TickDIV();
 
+        void SetMixer(const std::shared_ptr<Mixer>& mixer);
         std::pair<float, float> PopAudioSample();
+
+        void EnableChannel(uint8_t mask);
+
+        [[nodiscard]] APUInfo GetAPUInfo() const;
 
         void Write(uint16_t address, uint8_t value);
         [[nodiscard]] uint8_t Read(uint16_t address) const;
@@ -25,18 +38,28 @@ namespace dmg
         void ClearRegisters();
         [[nodiscard]] uint16_t GetChannel3Period() const;
 
-        void StepChannel3();
         [[nodiscard]] std::pair<float, float> MixChannels() const;
         [[nodiscard]] float HighPass(float in);
 
-        [[nodiscard]] bool IsChannel3DACEnabled() const;
-        [[nodiscard]] bool IsChannel3Enabled() const;
         [[nodiscard]] bool IsAudioOn() const;
         [[nodiscard]] float GetLeftVolumeScale() const;
         [[nodiscard]] float GetRightVolumeScale() const;
 
+        //void Channel1Trigger();
+
+        bool m_master_channel1_enabled = true;
+        bool m_master_channel2_enabled = true;
+        bool m_master_channel3_enabled = true;
+        bool m_master_channel4_enabled = true;
+
+        std::unique_ptr<WaveChannel> m_wave_channel {};
+        std::unique_ptr<PulseChannel> m_pulse_channel1 {};
+        std::unique_ptr<PulseChannel> m_pulse_channel2 {};
+
         uint8_t DIV_APU = 0;
         double m_sample_counter = 0;
+
+        bool m_stream_started = false;
 
         std::queue<std::pair<float,float>> m_samples_buffer {};
 
@@ -51,19 +74,14 @@ namespace dmg
         TwoByteRegister AUDENA {};
 
         // Channel 3
-        TwoByteRegister AUD3ENA {};
-        TwoByteRegister AUD3LEN {};
-        TwoByteRegister AUD3LEVEL {};
-        TwoByteRegister AUD3LOW {};
-        TwoByteRegister AUD3HIGH {};
-        bool m_channel3_enabled = false;
-        unsigned int m_channel3_length = 0;
-        unsigned int m_channel3_counter = 0;
-        unsigned int m_sample_index = 0;
-        uint8_t m_channel3_buffer = 0;
-
-        std::array<uint8_t, globals::WAVE_PATTERN_RAM.m_size> m_wave_pattern_ram {};
 
         std::mutex m {};
+
+        std::shared_ptr<Mixer> m_mixer {};
+
+        static constexpr uint8_t CHANNEL1 = 1 << 0;
+        static constexpr uint8_t CHANNEL2 = 1 << 1;
+        static constexpr uint8_t CHANNEL3 = 1 << 2;
+        static constexpr uint8_t CHANNEL4 = 1 << 3;
     };
 }

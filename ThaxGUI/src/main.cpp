@@ -14,6 +14,7 @@
 #define STB_IMAGE_IMPLEMENTATION
 #include <thread>
 
+#include "GUIMixer.hpp"
 #include "GUISink.hpp"
 #include "stb_image.h"
 #include "Audio/Audio.hpp"
@@ -40,7 +41,10 @@ int main()
 
     dmg::InitializeImGuiTheme(current_config);
 
-    dmg::GUISink sink {};
+    auto mixer = std::make_shared<dmg::GUIMixer>(*audio_context.device);
+    dmg.SetAudioMixer(mixer);
+
+    auto sink = std::make_shared<dmg::GUISink>();
     dmg.SetLoggerSink(sink);
 
     constexpr std::chrono::duration<double> FRAME_DURATION {1.0 / 59.7};
@@ -102,7 +106,7 @@ int main()
         ui_context.dmg = &dmg;
         ui_context.dmg_info = &dmg_info;
         ui_context.config = &current_config;
-        ui_context.sink = &sink;
+        ui_context.sink = sink.get();
 
         /*
         dmg::DrawAssetWindow(tile_data_texture);
@@ -119,7 +123,15 @@ int main()
         dmg::DrawMemoryWindow(ui_context);
         dmg::DrawCoreInfoWindow(ui_context);
         dmg::DrawControlWindow(ui_context);
+        dmg::DrawSoundDebugWindow(ui_context);
         ImGui::ShowDemoWindow();
+
+        dmg.EnableCSoundChannel(
+            (current_config.channel1 ? 1 << 0 : 0) |
+                 (current_config.channel2 ? 1 << 1 : 0) |
+                 (current_config.channel3 ? 1 << 2 : 0) |
+                 (current_config.channel4 ? 1 << 3 : 0)
+            );
 
         if (glfwWindowShouldClose(graphics_context.window))
         {

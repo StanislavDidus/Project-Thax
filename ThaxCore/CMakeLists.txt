@@ -56,6 +56,11 @@ set(HEADER_FILES
         include/DMG/Utils/DMGError.hpp
         include/DMG/Utils/Paths.hpp
         src/APU/APU.hpp
+        include/DMG/Utils/Mixer.hpp
+        src/APU/Channel.hpp
+        src/Math/Vec2.hpp
+        src/APU/PulseChannel.hpp
+        src/APU/WaveChannel.hpp
 )
 
 set(SOURCE_FILES
@@ -93,6 +98,8 @@ set(SOURCE_FILES
         src/Utils/ConsoleSink.cpp
         src/Utils/Paths.cpp
         src/APU/APU.cpp
+        src/APU/PulseChannel.cpp
+        src/APU/WaveChannel.cpp
 )
 
 set(ALL_FILES

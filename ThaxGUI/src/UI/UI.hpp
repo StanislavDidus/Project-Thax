@@ -41,10 +41,12 @@ namespace dmg
     	bool show_register_info = false;
     	bool show_control_menu = false;
     	bool show_logs = false;
+    	bool show_sound_debug = false;
     	bool open_load_save_state = false;
 
     	bool show_settings = false;
     	bool show_roms = false;
+    	bool show_sound = false;
     	bool show_themes = false;
 
     };
@@ -118,6 +120,8 @@ namespace dmg
 	void DrawControlWindow(UIContext& ui_context);
 
     void DrawMemoryWindow(UIContext& ui_context);
+
+	void DrawSoundDebugWindow(UIContext& ui_context);
 
 	inline int hex_char_to_val(char c) {
     	if (c >= '0' && c <= '9') return c - '0';
@@ -321,6 +325,15 @@ namespace dmg
 						}
 						ImGui::EndTabItem();
 					}
+
+					flags = ui_context.show_sound ? ImGuiTabItemFlags_SetSelected : static_cast<ImGuiTabItemFlags_>(0);
+					if (ImGui::BeginTabItem("Sound", nullptr, flags))
+					{
+						ui_context.show_sound = false;
+						static float volume = 100.0f;
+						ImGui::SliderFloat("Master Volume", &volume, 0.0f, 100.0f);
+						ImGui::EndTabItem();
+					}
 					ImGui::EndTabBar();
 				}
 			}
@@ -420,6 +433,7 @@ namespace dmg
 	    	{
 	    		if (ImGui::MenuItem("Roms", nullptr, &ui_context.show_settings)) ui_context.show_roms = true;
 	    		if (ImGui::MenuItem("Themes", nullptr, &ui_context.show_settings)) ui_context.show_themes = true;
+	    		if (ImGui::MenuItem("Sound", nullptr, &ui_context.show_settings)) ui_context.show_sound = true;
 	    		ImGui::EndMenu();
 	    	}
 	    	if (ImGui::BeginMenu("Debug"))
@@ -428,6 +442,7 @@ namespace dmg
 	    		ImGui::MenuItem("Memory Layout", nullptr, &ui_context.show_memory_layout);
 	    		ImGui::MenuItem("System Info", nullptr, &ui_context.show_register_info);
 	    		ImGui::MenuItem("Control Menu", nullptr, &ui_context.show_control_menu);
+	    		ImGui::MenuItem("Sound", nullptr, &ui_context.show_sound_debug);
 	    		ImGui::MenuItem("Logs", nullptr, &ui_context.show_logs);
 	    		ImGui::EndMenu();
 	    	}

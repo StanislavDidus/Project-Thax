@@ -207,6 +207,7 @@ namespace dmg::globals
     inline constexpr int DEVICE_SAMPLE_RATE = 44100;
     inline constexpr int WAVE_PERIOD_DIVIDER_CLOCK = 2'097'152;
     inline constexpr double T_CYCLES_PER_SAMPLE = static_cast<double>(T_CYCLES_PER_SECOND) / DEVICE_SAMPLE_RATE;
+    inline constexpr int SAMPLES_PER_FRAME = DEVICE_SAMPLE_RATE / 60;
 
     // -------------------- ASSERTIONS ------------------------ //
 

@@ -43,9 +43,6 @@ namespace dmg
             throw DMGError{"Could not initialize audio device."};
         }
 
-
-        ma_device_start(audio_context.device.get());
-
         return audio_context;
     }
 

@@ -26,6 +26,12 @@ namespace dmg
         int bootrom_load_option = 0; // 0 - Default values 1 - specify bootrom file
         std::filesystem::path bootrom_file {""};
         int theme = 0;
+
+        // Sound
+        bool channel1 = true;
+        bool channel2 = true;
+        bool channel3 = true;
+        bool channel4 = true;
     };
 
     inline void ScanDirectory(const std::filesystem::path& path, ROMEntry* parent)
@@ -80,18 +86,26 @@ namespace dmg
 
         Config c {};
 
-        std::string rom, boot, opt, theme;
+        std::string rom, boot, opt, theme, channel1, channel2, channel3, channel4;
 
         if (!std::getline(file, rom)   ||
         !std::getline(file, opt)   ||
         !std::getline(file, boot)  ||
-        !std::getline(file, theme))
+        !std::getline(file, theme) ||
+        !std::getline(file, channel1)   ||
+        !std::getline(file, channel2)   ||
+        !std::getline(file, channel3)   ||
+        !std::getline(file, channel4))
             return std::nullopt;
 
         try
         {
             c.bootrom_load_option = std::stoi(opt);
             c.theme = std::stoi(theme);
+            c.channel1 = std::stoi(channel1);
+            c.channel2 = std::stoi(channel2);
+            c.channel3 = std::stoi(channel3);
+            c.channel4 = std::stoi(channel4);
         }
         catch (std::exception&)
         {
@@ -117,7 +131,11 @@ namespace dmg
         file << c.rom_folder.string() << '\n'
          << c.bootrom_load_option << '\n'
          << c.bootrom_file.string() << '\n'
-         << c.theme << '\n';
+         << c.theme << '\n'
+         << c.channel1 << '\n'
+         << c.channel2 << '\n'
+         << c.channel2 << '\n'
+         << c.channel4 << '\n';
 
         file.close();
     }

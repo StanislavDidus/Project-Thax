@@ -11,6 +11,7 @@
 
 namespace dmg
 {
+    class Mixer;
     class APU;
     class StateLoader;
     class Cartridge;
@@ -62,7 +63,9 @@ namespace dmg
         [[nodiscard]] PlayState GetState() const { return m_play_state; }
 
         // Audio
+        void SetAudioMixer(const std::shared_ptr<Mixer>& mixer);
         std::pair<float, float> PopAudioSample();
+        void EnableCSoundChannel(uint8_t mask);
 
         // Saving and loading states
         void LoadState(const std::filesystem::path& state_path);
@@ -83,7 +86,8 @@ namespace dmg
         [[nodiscard]] CPUInfo GetCPUInfo() const;
 
         // Logger / Sink
-        void SetLoggerSink(Sink& sink);
+        void SetLoggerSink(const std::shared_ptr<Sink>& sink);
+        void RemoveSink();
 
         // Serial output
         void CaptureSerialOutput(bool value);

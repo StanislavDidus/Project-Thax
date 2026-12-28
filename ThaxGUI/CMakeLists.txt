@@ -17,6 +17,7 @@ set(HEADER_FILES
         src/UI/Styles.hpp
         src/GUISink.hpp
         src/Audio/Audio.hpp
+        src/GUIMixer.hpp
 )
 
 set(SOURCE_FILES
@@ -28,6 +29,7 @@ set(SOURCE_FILES
         src/UI/Control.cpp
         src/UI/UI.cpp
         src/UI/Styles.cpp
+        src/UI/SoundDebug.cpp
 )
 
 set(GLAD_FILES

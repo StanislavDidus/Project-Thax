@@ -1,36 +1,87 @@
 #include "APU.hpp"
 #include "../Precompiled.hpp"
+#include "DMG/Utils/Mixer.hpp"
+#include "PulseChannel.hpp"
 
 #include <mutex>
 
+#include "WaveChannel.hpp"
+
 namespace dmg
 {
+    template<typename T>
+    static void ClearQueue(std::queue<T>& q)
+    {
+        std::queue<T> empty {};
+        q.swap(empty);
+    }
+
+    APU::APU()
+    {
+        m_wave_channel = std::make_unique<WaveChannel>();
+        m_pulse_channel1 = std::make_unique<PulseChannel>();
+        m_pulse_channel2 = std::make_unique<PulseChannel>();
+    }
+
+    APU::~APU() = default;
+
     void APU::Reset()
     {
         DIV_APU = 0;
         m_sample_counter = 0.0;
 
-        m_channel3_enabled = false;
-        m_channel3_length = 0;
-        m_sample_index = 0;
-        m_channel3_buffer = 0;
+        ClearQueue(m_samples_buffer);
+        m_accumulator = {0.0f, 0.0f};
+        m_cached_sample = {0.0f, 0.0f};
+        m_accumulator_count = 0;
+        m_capacitor = 0.0f;
 
         AUDENA.WriteWord(0);
-        AUD3LEN.WriteWord(0);
+        m_pulse_channel1->Reset();
+        m_pulse_channel2->Reset();
+        m_wave_channel->Reset();
 
         ClearRegisters();
 
-        m_accumulator = {0.0f, 0.0f};
-        m_wave_pattern_ram.fill(0);
+        if (m_mixer && m_stream_started)
+            m_mixer->EndStream();
+    }
+
+    static int sample_count = 0;
+    static int sample_count_out = 0;
+    void APU::StartFrame()
+    {
+        sample_count = 0;
+        sample_count_out = 0;
+    }
+
+    void APU::EndFrame()
+    {
+        /*
+        std::cout << "Samples generated: " << sample_count << std::endl;
+        std::cout << "Samples used: " << sample_count_out << std::endl;
+        std::cout << "Samples left: " << m_samples_buffer.size() << std::endl;
+    */
     }
 
     void APU::Update()
     {
+        if (!m_stream_started && m_mixer)
+        {
+            if (m_samples_buffer.size() >= globals::SAMPLES_PER_FRAME * 5)
+            {
+                m_mixer->StartStream();
+                m_stream_started = true;
+            }
+        }
+
         if (!IsAudioOn()) return;
 
         for (int i = 0; i < 4; ++i)
         {
-            StepChannel3();
+            m_wave_channel->Step();
+            m_pulse_channel1->Step();
+            m_pulse_channel2->Step();
 
             auto [l, r] = MixChannels();
             m_accumulator.first += l;
@@ -58,6 +109,8 @@ namespace dmg
                 // Push audio sample
                 std::lock_guard lock{m};
                 m_samples_buffer.emplace(HighPass(output_l), HighPass(output_r));
+
+                sample_count++;
             }
 
         }
@@ -72,23 +125,34 @@ namespace dmg
         // Tick every two ticks
         if (GetBit(old_div, 0) && !GetBit(new_div, 0))
         {
-            // If Length Enable bit is set
-            if (GetBit(AUD3HIGH.ReadWord(), 6))
-            {
-                // If Length isn't 0
-                if (m_channel3_length < 256)
-                {
-                    m_channel3_length++;
-                    if (m_channel3_length >= 256)
-                        m_channel3_enabled = false;
-                }
-            }
+            m_pulse_channel1->TickLength();
+            m_pulse_channel2->TickLength();
+            m_wave_channel->TickLength();
         }
+        // Tick every four ticks
+        if (GetBit(old_div, 1) && !GetBit(new_div, 1))
+        {
+            m_pulse_channel1->TickSweep();
+        }
+
+        // Tick every eight ticks
+        if (GetBit(old_div, 2) && !GetBit(new_div, 2))
+        {
+            m_pulse_channel1->TickEnvelope();
+            m_pulse_channel2->TickEnvelope();
+        }
+    }
+
+    void APU::SetMixer(const std::shared_ptr<Mixer>& mixer)
+    {
+        m_mixer = mixer;
     }
 
     std::pair<float, float> APU::PopAudioSample()
     {
         std::lock_guard lock{m};
+
+        sample_count_out++;
 
         if (m_samples_buffer.empty())
             return m_cached_sample;
@@ -98,36 +162,53 @@ namespace dmg
         return m_cached_sample;
     }
 
+    void APU::EnableChannel(const uint8_t mask)
+    {
+        m_master_channel1_enabled = mask & CHANNEL1;
+        m_master_channel2_enabled = mask & CHANNEL2;
+        m_master_channel3_enabled = mask & CHANNEL3;
+        m_master_channel4_enabled = mask & CHANNEL4;
+    }
+
+    APUInfo APU::GetAPUInfo() const
+    {
+        return APUInfo
+        {
+            .AUDVOL = AUDVOL.ReadWord(),
+            .AUDTERM = AUDTERM.ReadWord(),
+            .AUDENA = AUDENA.ReadWord(),
+            .AUD3ENA = m_wave_channel->ReadAUDENA(),
+            .AUD3LEN = m_wave_channel->ReadAUDLEN(),
+            .AUD3LEVEL = m_wave_channel->ReadAUDLEVEL(),
+            .AUD3LOW = m_wave_channel->ReadAUDLOW(),
+            .AUD3HIGH = m_wave_channel->ReadAUDHIGH(),
+            .wave_ram = m_wave_channel->ReadWaveRAM()
+        };
+    }
+
     void APU::Write(const uint16_t address, const uint8_t value)
     {
         if (globals::WAVE_PATTERN_RAM.Contains(address))
         {
-            m_wave_pattern_ram[address - globals::WAVE_PATTERN_RAM.m_start] = value;
+            m_wave_channel->WriteWaveRAM(address - globals::WAVE_PATTERN_RAM.m_start, value);
         }
 
         switch (address)
         {
-        case 0x0A:
-            AUD3ENA.WriteWord(value & 0x80);
-            if (GetBit(value, 7) == 0)
-                m_channel3_enabled = false;
-            break;
-        case 0x0B:
-            AUD3LEN.WriteWord(value);
-            m_channel3_length = value;
-            break;
-        case 0x0C: AUD3LEVEL.WriteWord(value & 0x60); break;
-        case 0x0D: AUD3LOW.WriteWord(value); break;
-        case 0x0E:
-            if (GetBit(value, 7))
-            {
-                m_channel3_enabled = true;
-                if (m_channel3_length >= 256)
-                    m_channel3_length = AUD3LEN.ReadWord();
-                m_sample_index = 0;
-            }
-            AUD3HIGH.WriteWord(value & 0xC7);
-            break;
+        case 0x00: m_pulse_channel1->WriteAUDSWEEP(value); break;
+        case 0x01: m_pulse_channel1->WriteAUDLEN(value); break;
+        case 0x02: m_pulse_channel1->WriteAUDENV(value); break;
+        case 0x03: m_pulse_channel1->WriteAUDLOW(value); break;
+        case 0x04: m_pulse_channel1->WriteAUDHIGH(value); break;
+        case 0x06: m_pulse_channel2->WriteAUDLEN(value); break;
+        case 0x07: m_pulse_channel2->WriteAUDENV(value); break;
+        case 0x08: m_pulse_channel2->WriteAUDLOW(value); break;
+        case 0x09: m_pulse_channel2->WriteAUDHIGH(value); break;
+        case 0x0A: m_wave_channel->WriteAUDENA(value); break;
+        case 0x0B: m_wave_channel->WriteAUDLEN(value); break;
+        case 0x0C: m_wave_channel->WriteAUDLEVEL(value & 0x60); break;
+        case 0x0D: m_wave_channel->WriteAUDLOW(value); break;
+        case 0x0E: m_wave_channel->WriteAUDHIGH(value); break;
         case 0x14: AUDVOL.WriteWord(value); break;
         case 0x15: AUDTERM.WriteWord(value); break;
         case 0x16:
@@ -146,20 +227,31 @@ namespace dmg
     {
         if (globals::WAVE_PATTERN_RAM.Contains(address))
         {
-            return m_wave_pattern_ram[address - globals::WAVE_PATTERN_RAM.m_start];
+            return m_wave_channel->ReadWaveRAM()[address - globals::WAVE_PATTERN_RAM.m_start];
         }
 
         switch (address)
         {
-        case 0x0A:
-            return AUD3ENA.ReadWord() | 0x7F | (m_channel3_enabled ? 0x4 : 0);
-        case 0x0B: return AUD3LEN.ReadWord();
-        case 0x0C: return AUD3LEVEL.ReadWord() | 0x9F;
-        case 0x0D: return AUD3LOW.ReadWord();
-        case 0x0E: return AUD3HIGH.ReadWord() | 0xBF;
+        case 0x00: return m_pulse_channel1->ReadAUDSWEEP();
+        case 0x01: return m_pulse_channel1->ReadAUDLEN();
+        case 0x02: return m_pulse_channel1->ReadAUDENV();
+        case 0x03: return m_pulse_channel1->ReadAUDLOW();
+        case 0x04: return m_pulse_channel1->ReadAUDHIGH();
+        case 0x06: return m_pulse_channel2->ReadAUDLEN();
+        case 0x07: return m_pulse_channel2->ReadAUDENV();
+        case 0x08: return m_pulse_channel2->ReadAUDLOW();
+        case 0x09: return m_pulse_channel2->ReadAUDHIGH();
+        case 0x0A: return m_wave_channel->ReadAUDENA();
+        case 0x0B: return m_wave_channel->ReadAUDLEN();
+        case 0x0C: return m_wave_channel->ReadAUDLEVEL();
+        case 0x0D: return m_wave_channel->ReadAUDLOW();
+        case 0x0E: return m_wave_channel->ReadAUDHIGH();
         case 0x14: return AUDVOL.ReadWord();
         case 0x15: return AUDTERM.ReadWord();
-        case 0x16: return AUDENA.ReadWord() | 0x70;
+        case 0x16: return AUDENA.ReadWord() | 0x70 |
+            (m_wave_channel->IsEnabled() ? 0x4 : 0) |
+            (m_pulse_channel2->IsEnabled() ? 0x2 : 0) |
+            (m_pulse_channel1->IsEnabled() ? 0x1 : 0);
         default: return globals::GARBAGE;
         }
     }
@@ -168,76 +260,40 @@ namespace dmg
     {
         AUDVOL.WriteWord(0);
         AUDTERM.WriteWord(0);
-        AUD3ENA.WriteWord(0);
-        AUD3LEVEL.WriteWord(0);
-        AUD3LOW.WriteWord(0);
-        AUD3HIGH.WriteWord(0);
-    }
-
-    uint16_t APU::GetChannel3Period() const
-    {
-        uint16_t period_value = AUD3LOW.ReadWord();
-        period_value |= (AUD3HIGH.ReadWord() & 0x7) << 8;
-        return (2048 - period_value) * 2;
-    }
-
-    void APU::StepChannel3()
-    {
-        const unsigned int period = GetChannel3Period();
-
-        m_channel3_counter++;
-        if (m_channel3_counter >= period)
-        {
-            m_channel3_counter -= period;
-            m_sample_index++;
-
-            uint8_t sample;
-            unsigned int rounded_index = m_sample_index % 32;
-            if (rounded_index % 2 == 0)
-            {
-                sample = m_wave_pattern_ram[rounded_index / 2] >> 4;
-            }
-            else
-            {
-                sample = m_wave_pattern_ram[rounded_index / 2] & 0xF;
-            }
-
-            m_channel3_buffer = sample;
-        }
+        m_pulse_channel1->ResetRegisters();
+        m_pulse_channel2->ResetRegisters();
+        m_wave_channel->ResetRegisters();
     }
 
     std::pair<float, float> APU::MixChannels() const
     {
         std::pair<float, float> lr {0.0f, 0.0f};
 
+        float channel1 = 0.0f;
+        if (m_master_channel1_enabled)
+            channel1 = m_pulse_channel1->Mix();
+
+        float channel2 = 0.0f;
+        if (m_master_channel2_enabled)
+            channel2 = m_pulse_channel2->Mix();
+
         // Channel 3
         float channel3 = 0.0f;
-        if (IsChannel3DACEnabled())
-        {
-            if (IsChannel3Enabled())
-            {
-                int sample = m_channel3_buffer;
+        if (m_master_channel3_enabled)
+            channel3 = m_wave_channel->Mix();
 
-                // Reduce volume by shifting sample
-                const uint8_t level = (AUD3LEVEL.ReadWord() >> 5) & 0x3;
-                if (level == 0b00) sample = 0;
-                if (level == 0b10) sample = sample >> 1;
-                if (level == 0b11) sample = sample >> 2;
-
-                // Range -1..1
-                channel3 += static_cast<float>(sample) * (-2.0f / 15.0f) + 1.0f;
-            }
-
-        }
-
+        if (GetBit(AUDTERM.ReadWord(), 4))
+            lr.first += channel1;
+        if (GetBit(AUDTERM.ReadWord(), 0))
+            lr.second += channel1;
+        if (GetBit(AUDTERM.ReadWord(), 5))
+            lr.first += channel2;
+        if (GetBit(AUDTERM.ReadWord(), 1))
+            lr.second += channel2;
         if (GetBit(AUDTERM.ReadWord(), 6))
-        {
             lr.first += channel3;
-        }
         if (GetBit(AUDTERM.ReadWord(), 2))
-        {
             lr.second += channel3;
-        }
 
         return lr;
     }
@@ -247,16 +303,6 @@ namespace dmg
         const float out = in - m_capacitor;
         m_capacitor = in - out * 0.999958f;
         return out;
-    }
-
-    bool APU::IsChannel3DACEnabled() const
-    {
-        return GetBit(AUD3ENA.ReadWord(), 7);
-    }
-
-    bool APU::IsChannel3Enabled() const
-    {
-        return m_channel3_enabled;
     }
 
     bool APU::IsAudioOn() const

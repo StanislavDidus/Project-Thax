@@ -25,10 +25,10 @@ namespace dmg
     {
     public:
         explicit Logger(std::string_view name);
-        Logger(std::string_view name, Sink& sink);
         ~Logger() = default;
 
-        void SetSink(Sink& sink);
+        void SetSink(const std::shared_ptr<Sink>& sink);
+        void RemoveSink();
 
         template<typename... Args>
         void Log(const LogLevel log_level, std::format_string<Args...> fmt, Args&&... args) const
@@ -56,7 +56,7 @@ namespace dmg
         }
     private:
         std::string m_name {};
-        Sink* m_sink = nullptr;
+        std::shared_ptr<Sink> m_sink;
     };
 }
 
