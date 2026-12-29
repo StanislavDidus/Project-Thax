@@ -2,10 +2,10 @@
 #include "../Precompiled.hpp"
 #include "DMG/Utils/Mixer.hpp"
 #include "PulseChannel.hpp"
+#include "NoiseChannel.hpp"
+#include "WaveChannel.hpp"
 
 #include <mutex>
-
-#include "WaveChannel.hpp"
 
 namespace dmg
 {
@@ -18,9 +18,10 @@ namespace dmg
 
     APU::APU()
     {
-        m_wave_channel = std::make_unique<WaveChannel>();
         m_pulse_channel1 = std::make_unique<PulseChannel>();
         m_pulse_channel2 = std::make_unique<PulseChannel>();
+        m_wave_channel = std::make_unique<WaveChannel>();
+        m_noise_channel = std::make_unique<NoiseChannel>();
     }
 
     APU::~APU() = default;
@@ -40,6 +41,7 @@ namespace dmg
         m_pulse_channel1->Reset();
         m_pulse_channel2->Reset();
         m_wave_channel->Reset();
+        m_noise_channel->Reset();
 
         ClearRegisters();
 
@@ -66,22 +68,23 @@ namespace dmg
 
     void APU::Update()
     {
+        if (!IsAudioOn()) return;
+
         if (!m_stream_started && m_mixer)
         {
-            if (m_samples_buffer.size() >= globals::SAMPLES_PER_FRAME * 5)
+            if (m_samples_buffer.size() >= globals::SAMPLES_PER_FRAME * 4)
             {
                 m_mixer->StartStream();
                 m_stream_started = true;
             }
         }
 
-        if (!IsAudioOn()) return;
-
         for (int i = 0; i < 4; ++i)
         {
-            m_wave_channel->Step();
             m_pulse_channel1->Step();
             m_pulse_channel2->Step();
+            m_wave_channel->Step();
+            m_noise_channel->Step();
 
             auto [l, r] = MixChannels();
             m_accumulator.first += l;
@@ -128,6 +131,7 @@ namespace dmg
             m_pulse_channel1->TickLength();
             m_pulse_channel2->TickLength();
             m_wave_channel->TickLength();
+            m_noise_channel->TickLength();
         }
         // Tick every four ticks
         if (GetBit(old_div, 1) && !GetBit(new_div, 1))
@@ -140,6 +144,7 @@ namespace dmg
         {
             m_pulse_channel1->TickEnvelope();
             m_pulse_channel2->TickEnvelope();
+            m_noise_channel->TickEnvelope();
         }
     }
 
@@ -155,7 +160,9 @@ namespace dmg
         sample_count_out++;
 
         if (m_samples_buffer.empty())
+        {
             return m_cached_sample;
+        }
 
         m_cached_sample = m_samples_buffer.front();
         m_samples_buffer.pop();
@@ -219,6 +226,10 @@ namespace dmg
                     ClearRegisters();
             }
             break;
+        case 0x10: m_noise_channel->WriteAUDLEN(value); break;
+        case 0x11: m_noise_channel->WriteAUDENV(value); break;
+        case 0x12: m_noise_channel->WriteAUDPOLY(value); break;
+        case 0x13: m_noise_channel->WriteAUDGO(value); break;
         default: ;
         }
     }
@@ -249,9 +260,14 @@ namespace dmg
         case 0x14: return AUDVOL.ReadWord();
         case 0x15: return AUDTERM.ReadWord();
         case 0x16: return AUDENA.ReadWord() | 0x70 |
+            (m_noise_channel->IsEnabled() ? 0x8 : 0) |
             (m_wave_channel->IsEnabled() ? 0x4 : 0) |
             (m_pulse_channel2->IsEnabled() ? 0x2 : 0) |
             (m_pulse_channel1->IsEnabled() ? 0x1 : 0);
+        case 0x10: return m_noise_channel->ReadAUDLEN();
+        case 0x11: return m_noise_channel->ReadAUDENV();
+        case 0x12: return m_noise_channel->ReadAUDPOLY();
+        case 0x13: return m_noise_channel->ReadAUDGO();
         default: return globals::GARBAGE;
         }
     }
@@ -260,9 +276,11 @@ namespace dmg
     {
         AUDVOL.WriteWord(0);
         AUDTERM.WriteWord(0);
+
         m_pulse_channel1->ResetRegisters();
         m_pulse_channel2->ResetRegisters();
         m_wave_channel->ResetRegisters();
+        m_noise_channel->ResetRegisters();
     }
 
     std::pair<float, float> APU::MixChannels() const
@@ -277,10 +295,13 @@ namespace dmg
         if (m_master_channel2_enabled)
             channel2 = m_pulse_channel2->Mix();
 
-        // Channel 3
         float channel3 = 0.0f;
         if (m_master_channel3_enabled)
             channel3 = m_wave_channel->Mix();
+
+        float channel4 = 0.0f;
+        if (m_master_channel4_enabled)
+            channel4 = m_noise_channel->Mix();
 
         if (GetBit(AUDTERM.ReadWord(), 4))
             lr.first += channel1;
@@ -294,6 +315,10 @@ namespace dmg
             lr.first += channel3;
         if (GetBit(AUDTERM.ReadWord(), 2))
             lr.second += channel3;
+        if (GetBit(AUDTERM.ReadWord(), 7))
+            lr.first += channel4;
+        if (GetBit(AUDTERM.ReadWord(), 3))
+            lr.second += channel4;
 
         return lr;
     }

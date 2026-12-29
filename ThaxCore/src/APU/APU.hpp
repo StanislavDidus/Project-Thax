@@ -7,6 +7,7 @@
 
 namespace dmg
 {
+    class NoiseChannel;
     class WaveChannel;
     class Mixer;
     class Channel;
@@ -52,9 +53,10 @@ namespace dmg
         bool m_master_channel3_enabled = true;
         bool m_master_channel4_enabled = true;
 
-        std::unique_ptr<WaveChannel> m_wave_channel {};
         std::unique_ptr<PulseChannel> m_pulse_channel1 {};
         std::unique_ptr<PulseChannel> m_pulse_channel2 {};
+        std::unique_ptr<WaveChannel> m_wave_channel {};
+        std::unique_ptr<NoiseChannel> m_noise_channel {};
 
         uint8_t DIV_APU = 0;
         double m_sample_counter = 0;

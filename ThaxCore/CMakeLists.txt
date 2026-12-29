@@ -58,9 +58,9 @@ set(HEADER_FILES
         src/APU/APU.hpp
         include/DMG/Utils/Mixer.hpp
         src/APU/Channel.hpp
-        src/Math/Vec2.hpp
         src/APU/PulseChannel.hpp
         src/APU/WaveChannel.hpp
+        src/APU/NoiseChannel.hpp
 )
 
 set(SOURCE_FILES
@@ -100,6 +100,7 @@ set(SOURCE_FILES
         src/APU/APU.cpp
         src/APU/PulseChannel.cpp
         src/APU/WaveChannel.cpp
+        src/APU/NoiseChannel.cpp
 )
 
 set(ALL_FILES
