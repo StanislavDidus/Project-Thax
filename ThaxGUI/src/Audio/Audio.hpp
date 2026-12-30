@@ -17,12 +17,14 @@ namespace dmg
     {
         auto* dmg = static_cast<DMG*>(device->pUserData);
         auto stream = static_cast<float*>(output);
-        for (ma_uint32 i = 0; i < frame_count; ++i)
-        {
-            auto [l, r] = dmg->PopAudioSample();
 
-            stream[i * 2] = l;
-            stream[i * 2 + 1] = r;
+        const auto samples = dmg->PopAudioSamples(frame_count);
+        for (int i = 0; const auto& sample : samples)
+        {
+            stream[i * 2] = sample.first;
+            stream[i * 2 + 1] = sample.second;
+
+            ++i;
         }
     }
 

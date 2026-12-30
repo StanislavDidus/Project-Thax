@@ -64,7 +64,7 @@ namespace dmg
 
         // Audio
         void SetAudioMixer(const std::shared_ptr<Mixer>& mixer);
-        std::pair<float, float> PopAudioSample();
+        std::vector<std::pair<float, float>> PopAudioSamples(unsigned int count);
         void EnableCSoundChannel(uint8_t mask);
 
         // Saving and loading states
@@ -123,7 +123,7 @@ namespace dmg
         PlayState m_play_state = PlayState::NONE;
         InitState m_init_state = InitState::STANDARD;
 
-        uint32_t m_cycles = 0;
+        double m_cycles = 0.0;
 
         Logger m_logger {"DMG"};
 

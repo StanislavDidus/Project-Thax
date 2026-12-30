@@ -27,7 +27,7 @@ namespace dmg
         void TickDIV();
 
         void SetMixer(const std::shared_ptr<Mixer>& mixer);
-        std::pair<float, float> PopAudioSample();
+        std::vector<std::pair<float, float>> PopAudioSamples(unsigned int count);
 
         void EnableChannel(uint8_t mask);
 
@@ -37,7 +37,6 @@ namespace dmg
         [[nodiscard]] uint8_t Read(uint16_t address) const;
     private:
         void ClearRegisters();
-        [[nodiscard]] uint16_t GetChannel3Period() const;
 
         [[nodiscard]] std::pair<float, float> MixChannels() const;
         [[nodiscard]] float HighPass(float in);
@@ -45,8 +44,6 @@ namespace dmg
         [[nodiscard]] bool IsAudioOn() const;
         [[nodiscard]] float GetLeftVolumeScale() const;
         [[nodiscard]] float GetRightVolumeScale() const;
-
-        //void Channel1Trigger();
 
         bool m_master_channel1_enabled = true;
         bool m_master_channel2_enabled = true;
@@ -65,17 +62,13 @@ namespace dmg
 
         std::queue<std::pair<float,float>> m_samples_buffer {};
 
-        std::pair<float, float> m_accumulator {};
         std::pair<float, float> m_cached_sample {};
-        int m_accumulator_count = 0;
         float m_capacitor = 0.0;
 
         // General registers
         TwoByteRegister AUDVOL {};
         TwoByteRegister AUDTERM {};
         TwoByteRegister AUDENA {};
-
-        // Channel 3
 
         std::mutex m {};
 

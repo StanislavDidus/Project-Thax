@@ -32,9 +32,7 @@ namespace dmg
         m_sample_counter = 0.0;
 
         ClearQueue(m_samples_buffer);
-        m_accumulator = {0.0f, 0.0f};
         m_cached_sample = {0.0f, 0.0f};
-        m_accumulator_count = 0;
         m_capacitor = 0.0f;
 
         AUDENA.WriteWord(0);
@@ -59,16 +57,12 @@ namespace dmg
 
     void APU::EndFrame()
     {
-        /*
-        std::cout << "Samples generated: " << sample_count << std::endl;
-        std::cout << "Samples used: " << sample_count_out << std::endl;
-        std::cout << "Samples left: " << m_samples_buffer.size() << std::endl;
-    */
     }
 
     void APU::Update()
     {
-        if (!IsAudioOn()) return;
+        if (!IsAudioOn())
+            return;
 
         if (!m_stream_started && m_mixer)
         {
@@ -86,32 +80,23 @@ namespace dmg
             m_wave_channel->Step();
             m_noise_channel->Step();
 
-            auto [l, r] = MixChannels();
-            m_accumulator.first += l;
-            m_accumulator.second += r;
-            m_accumulator_count++;
-
             m_sample_counter++;
             if (m_sample_counter >= globals::T_CYCLES_PER_SAMPLE)
             {
                 m_sample_counter -= globals::T_CYCLES_PER_SAMPLE;
 
-                float output_l = m_accumulator.first / static_cast<float>(m_accumulator_count);
-                float output_r = m_accumulator.second / static_cast<float>(m_accumulator_count);
-                m_accumulator.first = 0.0f;
-                m_accumulator.second = 0.0f;
-                m_accumulator_count = 0;
+                auto [l, r] = MixChannels();
 
-                output_l *= GetLeftVolumeScale();
-                output_r *= GetRightVolumeScale();
+                l *= GetLeftVolumeScale();
+                r *= GetRightVolumeScale();
 
                 // Convert values in range of -4..4 to -1..1
-                output_l /= 4.0f;
-                output_r /= 4.0f;
+                l /= 4.0f;
+                r /= 4.0f;
 
                 // Push audio sample
                 std::lock_guard lock{m};
-                m_samples_buffer.emplace(HighPass(output_l), HighPass(output_r));
+                m_samples_buffer.emplace(HighPass(l), HighPass(r));
 
                 sample_count++;
             }
@@ -153,20 +138,29 @@ namespace dmg
         m_mixer = mixer;
     }
 
-    std::pair<float, float> APU::PopAudioSample()
+    std::vector<std::pair<float, float>> APU::PopAudioSamples(const unsigned int count)
     {
+        std::vector<std::pair<float, float>> samples {};
+        samples.reserve(count * 2);
+
         std::lock_guard lock{m};
 
-        sample_count_out++;
-
-        if (m_samples_buffer.empty())
+        for (int i = 0; i < count; ++i)
         {
-            return m_cached_sample;
+            sample_count_out++;
+
+            if (m_samples_buffer.empty())
+            {
+                samples.emplace_back(m_cached_sample);
+                continue;
+            }
+
+            m_cached_sample = m_samples_buffer.front();
+            m_samples_buffer.pop();
+            samples.emplace_back(m_cached_sample);
         }
 
-        m_cached_sample = m_samples_buffer.front();
-        m_samples_buffer.pop();
-        return m_cached_sample;
+        return samples;
     }
 
     void APU::EnableChannel(const uint8_t mask)

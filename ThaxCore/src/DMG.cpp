@@ -183,7 +183,7 @@ namespace dmg
             m_cpu->Step();
         }
 
-        m_cycles += m_cpu->GetCycles();
+        m_cycles += static_cast<double>(m_cpu->GetCycles());
     }
 
     void DMG::StepFrame()
@@ -249,10 +249,10 @@ namespace dmg
             throw DMGError{"Trying to set audio mixer without APU."};
     }
 
-    std::pair<float, float> DMG::PopAudioSample()
+    std::vector<std::pair<float, float>> DMG::PopAudioSamples(unsigned int count)
     {
         if (m_apu)
-            return m_apu->PopAudioSample();
+            return m_apu->PopAudioSamples(count);
         throw DMGError{"Trying to get audio samples without APU."};
     }
 
