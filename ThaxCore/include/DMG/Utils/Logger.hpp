@@ -66,7 +66,7 @@ namespace dmg
 
 #ifdef NDEBUG
 #undef DMG_TRACE
-#define DMG_TRACE
+#define DMG_TRACE(...) ((void)0)
 #undef DMG_ASSERT
-#define DMG_ASSERT
+#define DMG_ASSERT(...) ((void)0)
 #endif

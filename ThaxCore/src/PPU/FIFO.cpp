@@ -84,7 +84,8 @@ namespace dmg
             uint8_t final_color = GetColorFromPalette(pixel);
 
             // Display Color 0 if BG/Window are disabled
-            if (pixel.m_source == PixelSource::BG && !m_ppu.LCDC.IsBGWindowEnabled()) final_color = GetColorByID(m_ppu.BGP, 0);
+            if (pixel.m_source == PixelSource::BG && !m_ppu.LCDC.IsBGWindowEnabled())
+                final_color = GetColorByID(m_ppu.BGP, 0);
 
             lcd[m_address++] = final_color;
             std::move(m_pixels.begin() + 1, m_pixels.end(), m_pixels.begin());

@@ -45,6 +45,7 @@ namespace dmg
         unsigned int m_volume = 0;
         unsigned int m_buffer = 0;
         unsigned int m_counter = 0.0;
+        unsigned int m_period = 0;
         bool m_enabled = false;
         uint16_t LFSR = 0;
     };

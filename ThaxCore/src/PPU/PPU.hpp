@@ -47,6 +47,8 @@ namespace dmg
         void ExitMode(PPUMode mode);
         void ProgressMode();
 
+        void UpdateSTATRegister();
+
         void ApplyDotPenalty(int dots);
 
         void FindObjectsOnScanline();

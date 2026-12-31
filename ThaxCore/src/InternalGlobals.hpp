@@ -123,6 +123,7 @@ namespace dmg::globals
     inline constexpr uint32_t VBLANK_LENGTH = 4560;
     inline constexpr uint32_t OAM_SCAN_LENGTH = 80;
     inline constexpr uint32_t DRAWING_PIXELS_LENGTH = 172;
+    inline constexpr uint32_t T_CYCLES_LCD_REFRESH_RATE = 70224;
 
     inline constexpr uint32_t TILE_BYTE_SIZE = 16;
     inline constexpr uint32_t TILE_PIXEl_SIZE = 8;
@@ -196,19 +197,18 @@ namespace dmg::globals
 
     // -------------------- CPU ------------------------ //
 
-    inline constexpr double FRAME_RATE = 59.73;
     inline constexpr uint32_t T_CYCLES_PER_SECOND = 4'194'304;
+    inline constexpr double FRAME_RATE = (1 << 22) / 70224.0;
     inline constexpr uint32_t M_CYCLES_PER_SECOND = T_CYCLES_PER_SECOND / 4;
-    inline constexpr double T_CYCLES_PER_FRAME = T_CYCLES_PER_SECOND / FRAME_RATE;
-    inline constexpr uint32_t M_CYCLES_PER_FRAME = 17'555;
-    inline constexpr float FRAMES_PER_SECOND = 59.73f;
+    inline constexpr unsigned int T_CYCLES_PER_FRAME = T_CYCLES_PER_SECOND / FRAME_RATE;
+    inline constexpr double M_CYCLES_PER_FRAME = M_CYCLES_PER_SECOND / FRAME_RATE;
 
     // -------------------- APU ------------------------ //
     inline constexpr Region WAVE_PATTERN_RAM {0x20, 0x10};
     inline constexpr int DEVICE_SAMPLE_RATE = 44100;
     inline constexpr int WAVE_PERIOD_DIVIDER_CLOCK = 2'097'152;
     inline constexpr double T_CYCLES_PER_SAMPLE = static_cast<double>(T_CYCLES_PER_SECOND) / DEVICE_SAMPLE_RATE;
-    inline constexpr int SAMPLES_PER_FRAME = DEVICE_SAMPLE_RATE / 60;
+    inline constexpr double SAMPLES_PER_FRAME = DEVICE_SAMPLE_RATE / FRAME_RATE;
 
     // -------------------- ASSERTIONS ------------------------ //
 

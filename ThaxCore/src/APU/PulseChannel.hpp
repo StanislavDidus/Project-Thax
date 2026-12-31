@@ -56,7 +56,6 @@ namespace dmg
         bool m_sweep_enabled = false;
         unsigned int m_sweep_pace = 0;
         unsigned int m_counter = 0;
-        uint8_t m_buffer = 0;
         unsigned int m_duty_counter = 0;
 
         static constexpr uint8_t WAVEFORMS[4][16] {

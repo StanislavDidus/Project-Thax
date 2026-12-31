@@ -30,11 +30,6 @@ namespace dmg
             UpdateMode(m_mode);
 
             ProgressMode();
-
-            if (STAT.Update(m_mode, LYC.Read() == LY.Read()))
-            {
-                m_interrupt_controller.SetIF(InterruptController::LCD);
-            }
         }
     }
 
@@ -50,7 +45,7 @@ namespace dmg
             globals::TILE_DATA_HEIGHT,
             [&](const int x, const int y)
         {
-            int i = x + y * 16;
+            const int i = x + y * 16;
             return Tile{static_cast<uint16_t>(i * 16)};
         }));
     }
@@ -136,7 +131,7 @@ namespace dmg
         case 0x02: SCY.Write(value); break;
         case 0x03: SCX.Write(value); break;
         case 0x04: break;
-        case 0x05: LYC.Write(value); break;
+        case 0x05: LYC.Write(value); UpdateSTATRegister(); break;
         case 0x06: m_dma_controller.Write(value); break;
         case 0x07: BGP.Write(value); break;
         case 0x08: OBP0.Write(value); break;
@@ -211,6 +206,8 @@ namespace dmg
 
         m_mode = mode;
 
+        UpdateSTATRegister();
+
         EnterMode(m_mode);
     }
 
@@ -258,6 +255,7 @@ namespace dmg
             break;
         case PPUMode::VBLANK:
             LY.Write(144 + m_current_cycles / 456);
+            UpdateSTATRegister();
             break;
         case PPUMode::OAM_SCAN:
             break;
@@ -272,16 +270,17 @@ namespace dmg
                 m_pixel_fetcher.Step();
                 m_fifo.SendPixelToLCD(m_working_frame_buffer);
 
-                if (WX.Read() < 7 && m_y_condition && LCDC.IsWindowEnabled() && !m_pixel_fetcher.IsInsideWindow())
+                if (m_y_condition && LCDC.IsWindowEnabled() && !m_pixel_fetcher.IsInsideWindow())
                 {
+                    if (WX.Read() < 7)
+                    {
+                        m_fifo.SetDiscardPixels(7 - WX.Read());
+                    }
+                    else if (m_fifo.GetXCounter() == WX.Read())
+                    {
+                        m_fifo.SetDiscardPixels(0);
+                    }
                     m_fifo.Clear();
-                    m_fifo.SetDiscardPixels(7 - WX.Read());
-                    m_pixel_fetcher.StartWindow();
-                }
-                if (m_fifo.GetXCounter() == WX.Read() && m_y_condition && LCDC.IsWindowEnabled() && !m_pixel_fetcher.IsInsideWindow())
-                {
-                    m_fifo.Clear();
-                    m_fifo.SetDiscardPixels(0);
                     m_pixel_fetcher.StartWindow();
                 }
 
@@ -302,9 +301,7 @@ namespace dmg
 
                     m_current_cycles = -1;
                     SetMode(PPUMode::HBLANK);
-                    break;
                 }
-
             }
             break;
         case PPUMode::NONE:
@@ -350,6 +347,7 @@ namespace dmg
             if (m_current_cycles >= m_hblank_length)
             {
                 LY.Write(LY.Read() + 1);
+                UpdateSTATRegister();
 
                 if (LY.Read() >= 144)
                 {
@@ -371,6 +369,14 @@ namespace dmg
             }
             break;
         default: ;
+        }
+    }
+
+    void PPU::UpdateSTATRegister()
+    {
+        if (STAT.Update(m_mode, LYC.Read() == LY.Read()))
+        {
+            m_interrupt_controller.SetIF(InterruptController::LCD);
         }
     }
 

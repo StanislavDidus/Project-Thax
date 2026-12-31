@@ -9,7 +9,7 @@
 
 namespace dmg
 {
-    constexpr auto TITLE = "Modest Emulator [gb]";
+    constexpr auto TITLE = "Modest Emulator";
 
     constexpr unsigned int WINDOW_WIDTH = 1080;
     constexpr unsigned int WINDOW_HEIGHT = 720;

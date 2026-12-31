@@ -49,14 +49,14 @@ namespace dmg
 
     static int sample_count = 0;
     static int sample_count_out = 0;
+    static int capture_frames = 250;
     void APU::StartFrame()
     {
-        sample_count = 0;
-        sample_count_out = 0;
     }
 
     void APU::EndFrame()
     {
+        sample_count = 0;
     }
 
     void APU::Update()
@@ -66,7 +66,7 @@ namespace dmg
 
         if (!m_stream_started && m_mixer)
         {
-            if (m_samples_buffer.size() >= globals::SAMPLES_PER_FRAME * 4)
+            if (m_samples_buffer.size() >= static_cast<int>(globals::SAMPLES_PER_FRAME * 4))
             {
                 m_mixer->StartStream();
                 m_stream_started = true;
@@ -138,10 +138,13 @@ namespace dmg
         m_mixer = mixer;
     }
 
+    static std::ofstream aout("aout.txt");
     std::vector<std::pair<float, float>> APU::PopAudioSamples(const unsigned int count)
     {
         std::vector<std::pair<float, float>> samples {};
         samples.reserve(count * 2);
+
+        aout << m_samples_buffer.size() << "," << count << "\n";
 
         std::lock_guard lock{m};
 
@@ -151,8 +154,9 @@ namespace dmg
 
             if (m_samples_buffer.empty())
             {
+                //std::cout << "Underrun happened" << std::endl;
                 samples.emplace_back(m_cached_sample);
-                continue;
+                return samples;
             }
 
             m_cached_sample = m_samples_buffer.front();

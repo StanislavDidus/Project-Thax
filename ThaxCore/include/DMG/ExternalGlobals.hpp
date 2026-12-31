@@ -53,6 +53,7 @@ namespace dmg::globals
 
     inline constexpr int WAVE_RAM_SIZE = 16;
 
+
     using FrameBuffer = std::array<uint8_t, LCD_WIDTH * LCD_HEIGHT>;
     using PPUDataBuffer = std::unique_ptr<std::vector<uint8_t>>;
 }

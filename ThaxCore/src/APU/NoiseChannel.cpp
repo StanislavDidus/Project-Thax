@@ -5,15 +5,13 @@ namespace dmg
 {
     void NoiseChannel::Step()
     {
-        const unsigned int period = GetPeriod();
-
-        if (period != 0.0)
+        if (m_period != 0)
         {
             m_counter++;
 
-            if (m_counter >= period)
+            if (m_counter >= m_period)
             {
-                m_counter -= period;
+                m_counter -= m_period;
 
                 const uint8_t first = GetBit(LFSR, 0);
                 const uint8_t second = GetBit(LFSR, 1);
@@ -51,6 +49,7 @@ namespace dmg
         m_buffer = 0;
         m_counter = 0;
         m_enabled = false;
+        m_period = 0;
     }
 
     void NoiseChannel::ResetRegisters()
@@ -112,6 +111,7 @@ namespace dmg
     void NoiseChannel::WriteAUDPOLY(uint8_t value)
     {
         AUDPOLY.Write(value);
+        m_period = GetPeriod();
     }
 
     void NoiseChannel::WriteAUDGO(uint8_t value)

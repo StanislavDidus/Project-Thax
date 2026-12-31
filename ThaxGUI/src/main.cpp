@@ -25,21 +25,22 @@ int main()
     timeBeginPeriod(1);
 #endif
 
+    // Create DMG instance
     dmg::DMG dmg {dmg::DMG::InitState::STANDARD};
 
+    // Initialize basic systems
     dmg::GraphicsContext graphics_context = dmg::InitializeGraphicsContext();
     dmg::UIContext ui_context = dmg::InitializeImGui(graphics_context);
     dmg::AudioContext audio_context = dmg::InitializeAudio(dmg);
 
-    auto config = dmg::LoadConfig();
-    dmg::Config current_config {};
-    if (config.has_value())
+    // Load config
+    dmg::Config config {};
+    if (auto c = dmg::LoadConfig())
     {
-        current_config = config.value();
-        ui_context.root_entry = std::move(dmg::SearchROMs(current_config.rom_folder));
+        config = c.value();
+        ui_context.root_entry = std::move(dmg::SearchROMs(config.rom_folder));
     }
-
-    dmg::InitializeImGuiTheme(current_config);
+    dmg::InitializeImGuiTheme(config);
 
     auto mixer = std::make_shared<dmg::GUIMixer>(*audio_context.device);
     dmg.SetAudioMixer(mixer);
@@ -47,31 +48,25 @@ int main()
     auto sink = std::make_shared<dmg::GUISink>();
     dmg.SetLoggerSink(sink);
 
-    constexpr std::chrono::duration<double> FRAME_DURATION {1.0 / 59.7};
+    // Create frame clock
     std::chrono::time_point<std::chrono::high_resolution_clock> frame_start = std::chrono::high_resolution_clock::now();
 
+    // Generate OpenGL textures for rendering viewport and othe debug information
     unsigned int tile_data_texture = dmg::GenerateGLTexture(dmg::globals::TILE_DATA_VIEW_WIDTH, dmg::globals::TILE_DATA_VIEW_HEIGHT);
     unsigned int bg_tilemap_texture = dmg::GenerateGLTexture(dmg::globals::TILEMAP_DATA_WIDTH, dmg::globals::TILEMAP_DATA_HEIGHT);
     unsigned int window_tilemap_texture = dmg::GenerateGLTexture(dmg::globals::TILEMAP_DATA_WIDTH, dmg::globals::TILEMAP_DATA_HEIGHT);
     unsigned int lcd_texture = dmg::GenerateGLTexture(dmg::globals::LCD_WIDTH, dmg::globals::LCD_HEIGHT);
-    /*// Setup icon
-    {
-        int width, height, channels;
-        unsigned char* pixels = stbi_load_from_memory(reinterpret_cast<const unsigned char*>(icon_data), icon_size, &width, &height, &channels, 0);
-        if (pixels)
-        {
-            GLFWimage images[1];
-            images[0].width = width;
-            images[0].height = height;
-            images[0].pixels = pixels;
-            glfwSetWindowIcon(graphics_context.window, 1, images);
-            stbi_image_free(pixels);
-        }
-    }*/
 
     bool is_open = true;
+    std::stringstream window_title {};
+    double fps_accumulator = 0.0;
+    double average_fps = 0.0;
+    int fps_count = 0;
+    std::chrono::duration<double> compensation_time = std::chrono::seconds(0);
     while (is_open)
     {
+        //// START FRAME /////
+        ///
         glfwPollEvents();
 
         int width, height;
@@ -82,40 +77,40 @@ int main()
 
         dmg::HandleInput(graphics_context, dmg);
 
-        dmg.Update();
+        dmg.EnableCSoundChannel(
+            (config.channel1 ? 1 << 0 : 0) |
+                 (config.channel2 ? 1 << 1 : 0) |
+                 (config.channel3 ? 1 << 2 : 0) |
+                 (config.channel4 ? 1 << 3 : 0)
+            );
 
-        ///// RENDER /////
+        unsigned int cycles = dmg.Update();
 
-        glClear(GL_COLOR_BUFFER_BIT);
+        const std::chrono::duration<double> frame_duration {1.0 / ((1<<22) / static_cast<double>(cycles))};
 
-        dmg::GenerateTextureFromBuffer(tile_data_texture, dmg::globals::TILE_DATA_VIEW_WIDTH, dmg::globals::TILE_DATA_VIEW_HEIGHT, std::move(dmg.GetTileDataBuffer()));
-        dmg::GenerateTextureFromBuffer(bg_tilemap_texture, dmg::globals::TILEMAP_DATA_WIDTH, dmg::globals::TILEMAP_DATA_HEIGHT, std::move(dmg.GetBGTilemapBuffer()));
-        dmg::GenerateTextureFromBuffer(window_tilemap_texture, dmg::globals::TILEMAP_DATA_WIDTH, dmg::globals::TILEMAP_DATA_HEIGHT, std::move(dmg.GetWindowTilemapBuffer()));
-
+        // Update OpenGL textures with data from the emulator
         glBindTexture(GL_TEXTURE_2D, lcd_texture);
         auto lcd_buffer_rgb = dmg::ConvertBufferToRGB(dmg.GetFrameBuffer());
         glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0,
             dmg::globals::LCD_WIDTH, dmg::globals::LCD_HEIGHT,
             GL_RGB, GL_UNSIGNED_BYTE, lcd_buffer_rgb.data());
 
-        dmg::StartImGuiFrame();
-
         dmg::DMGInfo dmg_info = dmg.GetDMGInfo();
         dmg::CartridgeInfo cartridge_info = dmg_info.cartridge_info.value();
 
+        ///// RENDER /////
+
+        glClear(GL_COLOR_BUFFER_BIT);
+
+        dmg::StartImGuiFrame();
+
+        // Update context members
         ui_context.dmg = &dmg;
         ui_context.dmg_info = &dmg_info;
-        ui_context.config = &current_config;
+        ui_context.config = &config;
         ui_context.sink = sink.get();
 
-        /*
-        dmg::DrawAssetWindow(tile_data_texture);
-        dmg::DrawViewport(lcd_texture);
-        dmg::DrawInfoWindow(dmg_info, dmg);
-        dmg::DrawControlWindow(dmg, imgui_context, current_config);
-        dmg::DrawMemoryWindow(dmg, dmg_info);
-        dmg::DrawMain(dmg, imgui_context, current_config);
-        */
+        // ImGui windows
         dmg::DrawMain(ui_context, graphics_context);
         dmg::DrawLibrary(ui_context, lcd_texture);
         dmg::DrawVRAMViewer(ui_context, tile_data_texture, bg_tilemap_texture, window_tilemap_texture);
@@ -125,13 +120,6 @@ int main()
         dmg::DrawControlWindow(ui_context);
         dmg::DrawSoundDebugWindow(ui_context);
         ImGui::ShowDemoWindow();
-
-        dmg.EnableCSoundChannel(
-            (current_config.channel1 ? 1 << 0 : 0) |
-                 (current_config.channel2 ? 1 << 1 : 0) |
-                 (current_config.channel3 ? 1 << 2 : 0) |
-                 (current_config.channel4 ? 1 << 3 : 0)
-            );
 
         if (glfwWindowShouldClose(graphics_context.window))
         {
@@ -168,52 +156,50 @@ int main()
             }
         }
 
-        std::stringstream ss;
-        ss << dmg::TITLE;
-        std::optional<std::string> game_name = cartridge_info.game_name;
-        ss << " - ";
-        if (game_name.has_value())
-        {
-            //ss << dmg.GetGameName().value();
-            ss << game_name.value();
-        }
-        else
-        {
-            ss << "Empty Cartridge";
-        }
-        glfwSetWindowTitle(graphics_context.window, ss.str().c_str());
-
         dmg::EndImGuiFrame();
-
-        if (ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_ViewportsEnable)
-        {
-            GLFWwindow* backup_current_context = glfwGetCurrentContext();
-            ImGui::UpdatePlatformWindows();
-            ImGui::RenderPlatformWindowsDefault();
-            glfwMakeContextCurrent(backup_current_context);
-        }
 
         glfwSwapBuffers(graphics_context.window);
 
         // End frame -- Update Timers
         std::chrono::time_point<std::chrono::high_resolution_clock> frame_end = std::chrono::high_resolution_clock::now();
         std::chrono::duration<double> elapsed = frame_end - frame_start;
-        double fps = 1.0 / elapsed.count();
 
-        // Change window title
-        //std::stringstream window_title;
-        //window_title << "Game Boy Emulator (" << fps << ")";
-        //glfwSetWindowTitle(graphics_context.window, window_title.str().c_str());
+        auto wait_time = frame_duration + compensation_time;
 
-        if (elapsed < FRAME_DURATION)
+        if (elapsed < wait_time)
         {
-            auto remaining = FRAME_DURATION - elapsed;
+            auto remaining = wait_time - elapsed;
             if (remaining > std::chrono::milliseconds(2))
-            std::this_thread::sleep_for(remaining - std::chrono::milliseconds(1));
+                std::this_thread::sleep_for(remaining - std::chrono::milliseconds(1));
 
             // spin for the last bit for precision
-            while (std::chrono::duration<double>(std::chrono::high_resolution_clock::now() - frame_start) < FRAME_DURATION);
+            while (std::chrono::duration<double>(std::chrono::high_resolution_clock::now() - frame_start) < wait_time) {}
         }
+
+        std::chrono::time_point<std::chrono::high_resolution_clock> frame_end_wait = std::chrono::high_resolution_clock::now();
+        std::chrono::duration<double> elapsed_wait = frame_end_wait - frame_start;
+
+        compensation_time = wait_time - elapsed_wait;
+
+        double fps = 1.0 / elapsed_wait.count();
+        fps_count++;
+        fps_accumulator += fps;
+
+        if (fps_count == 20)
+        {
+            average_fps = fps_accumulator / fps_count;
+            fps_accumulator = 0;
+            fps_count = 0;
+        }
+
+        // Update Window Title
+        window_title.str("");
+        window_title.clear();
+        window_title << dmg::TITLE
+                     << " [GB]"
+                     << " [" << average_fps << "]"
+                     << " [" << cartridge_info.game_name << "]";
+        glfwSetWindowTitle(graphics_context.window, window_title.str().c_str());
 
         frame_start = std::chrono::high_resolution_clock::now();
     }
@@ -222,7 +208,7 @@ int main()
     dmg::DestroyGraphicsContext(graphics_context);
     dmg::DestroyAudio(audio_context);
 
-    dmg::SaveConfig(current_config);
+    dmg::SaveConfig(config);
 
     std::cout << "Program finished." << std::endl;
 

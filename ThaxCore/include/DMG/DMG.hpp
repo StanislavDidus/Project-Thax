@@ -47,7 +47,7 @@ namespace dmg
         void LoadROM(const std::filesystem::path& path);
         void LoadBootrom(const std::filesystem::path& path);
 
-        void Update();
+        unsigned int Update();
 
         void Reset();
 
@@ -123,7 +123,7 @@ namespace dmg
         PlayState m_play_state = PlayState::NONE;
         InitState m_init_state = InitState::STANDARD;
 
-        double m_cycles = 0.0;
+        unsigned int m_cycles = 0;
 
         Logger m_logger {"DMG"};
 

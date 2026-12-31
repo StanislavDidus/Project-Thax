@@ -36,22 +36,27 @@ namespace dmg
     {
         if (context.show_vram_viewer)
         {
+            const auto& dmg = *context.dmg;
+
             if (ImGui::Begin("VRAM Viewer", &context.show_vram_viewer))
             {
                 if (ImGui::BeginTabBar("##TabBar"))
                 {
                     if (ImGui::BeginTabItem("Tiles"))
                     {
+                        GenerateTextureFromBuffer(tiles_texture, dmg::globals::TILE_DATA_VIEW_WIDTH, dmg::globals::TILE_DATA_VIEW_HEIGHT, std::move(dmg.GetTileDataBuffer()));
                         DrawImage(tiles_texture, globals::TILE_DATA_VIEW_WIDTH, globals::TILE_DATA_VIEW_HEIGHT);
                         ImGui::EndTabItem();
                     }
                     if (ImGui::BeginTabItem("BG Tilemap"))
                     {
+                        GenerateTextureFromBuffer(tilemap1_texture, dmg::globals::TILEMAP_DATA_WIDTH, dmg::globals::TILEMAP_DATA_HEIGHT, std::move(dmg.GetBGTilemapBuffer()));
                         DrawImage(tilemap1_texture, globals::TILEMAP_DATA_WIDTH, globals::TILEMAP_DATA_HEIGHT);
                         ImGui::EndTabItem();
                     }
                     if (ImGui::BeginTabItem("Window Tilemap"))
                     {
+                        GenerateTextureFromBuffer(tilemap2_texture, dmg::globals::TILEMAP_DATA_WIDTH, dmg::globals::TILEMAP_DATA_HEIGHT, std::move(dmg.GetWindowTilemapBuffer()));
                         DrawImage(tilemap2_texture, globals::TILEMAP_DATA_WIDTH, globals::TILEMAP_DATA_HEIGHT);
                         ImGui::EndTabItem();
                     }

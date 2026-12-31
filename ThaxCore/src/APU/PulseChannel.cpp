@@ -13,8 +13,7 @@ namespace dmg
         {
             m_counter -= period;
 
-            m_duty_counter++;
-            m_buffer = WAVEFORMS[GetWaveDuty()][m_duty_counter % 8];
+            m_duty_counter = (m_duty_counter + 1) & 7;
         }
     }
 
@@ -22,7 +21,7 @@ namespace dmg
     {
         if (IsChannel1DACEnabled() && m_enabled)
         {
-            const unsigned int sample = m_buffer * m_volume;
+            const unsigned int sample = WAVEFORMS[GetWaveDuty()][m_duty_counter] * m_volume;
 
             return static_cast<float>(sample) * (-2.0f / 15.0f) + 1.0f;
         }
@@ -32,7 +31,6 @@ namespace dmg
 
     void PulseChannel::Reset()
     {
-        m_buffer = 0;
         m_counter = 0;
         m_duty_counter = 0;
         m_enabled = false;

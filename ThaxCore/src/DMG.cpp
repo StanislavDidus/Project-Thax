@@ -96,7 +96,7 @@ namespace dmg
     {
     }
 
-    void DMG::Update()
+    unsigned int DMG::Update()
     {
         if (m_play_state == PlayState::PLAY)
         {
@@ -119,11 +119,15 @@ namespace dmg
                 StartFrame();
             }
         }
+
+        return m_cycles + globals::T_CYCLES_PER_FRAME;
     }
 
     void DMG::Reset()
     {
         SaveGame();
+
+        m_cycles = 0;
 
         if (m_cpu) m_cpu->Reset();
         if (m_ppu) m_ppu->Reset();
