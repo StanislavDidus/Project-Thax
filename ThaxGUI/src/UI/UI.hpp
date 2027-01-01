@@ -330,8 +330,7 @@ namespace dmg
 					if (ImGui::BeginTabItem("Sound", nullptr, flags))
 					{
 						ui_context.show_sound = false;
-						static float volume = 100.0f;
-						ImGui::SliderFloat("Master Volume", &volume, 0.0f, 100.0f);
+						ImGui::SliderFloat("Master Volume", &ui_context.config->volume, 0.0f, 100.0f);
 						ImGui::EndTabItem();
 					}
 					ImGui::EndTabBar();

@@ -47,18 +47,6 @@ namespace dmg
             m_mixer->EndStream();
     }
 
-    static int sample_count = 0;
-    static int sample_count_out = 0;
-    static int capture_frames = 250;
-    void APU::StartFrame()
-    {
-    }
-
-    void APU::EndFrame()
-    {
-        sample_count = 0;
-    }
-
     void APU::Update()
     {
         if (!IsAudioOn())
@@ -97,8 +85,6 @@ namespace dmg
                 // Push audio sample
                 std::lock_guard lock{m};
                 m_samples_buffer.emplace(HighPass(l), HighPass(r));
-
-                sample_count++;
             }
 
         }
@@ -150,8 +136,6 @@ namespace dmg
 
         for (int i = 0; i < count; ++i)
         {
-            sample_count_out++;
-
             if (m_samples_buffer.empty())
             {
                 //std::cout << "Underrun happened" << std::endl;

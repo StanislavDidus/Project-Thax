@@ -32,6 +32,8 @@ namespace dmg
         bool channel2 = true;
         bool channel3 = true;
         bool channel4 = true;
+
+        float volume = 100.0f;
     };
 
     inline void ScanDirectory(const std::filesystem::path& path, ROMEntry* parent)

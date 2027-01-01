@@ -84,9 +84,11 @@ int main()
                  (config.channel4 ? 1 << 3 : 0)
             );
 
-        unsigned int cycles = dmg.Update();
+        ma_device_set_master_volume(audio_context.device.get(), config.volume / 100.0f);
 
-        const std::chrono::duration<double> frame_duration {1.0 / ((1<<22) / static_cast<double>(cycles))};
+        dmg.Update();
+
+        const std::chrono::duration<double> frame_duration {1.0 / dmg.GetFrameRate()};
 
         // Update OpenGL textures with data from the emulator
         glBindTexture(GL_TEXTURE_2D, lcd_texture);
@@ -169,8 +171,8 @@ int main()
         if (elapsed < wait_time)
         {
             auto remaining = wait_time - elapsed;
-            if (remaining > std::chrono::milliseconds(2))
-                std::this_thread::sleep_for(remaining - std::chrono::milliseconds(1));
+            if (remaining > std::chrono::milliseconds(4))
+                std::this_thread::sleep_for(remaining - std::chrono::milliseconds(3));
 
             // spin for the last bit for precision
             while (std::chrono::duration<double>(std::chrono::high_resolution_clock::now() - frame_start) < wait_time) {}
@@ -178,6 +180,8 @@ int main()
 
         std::chrono::time_point<std::chrono::high_resolution_clock> frame_end_wait = std::chrono::high_resolution_clock::now();
         std::chrono::duration<double> elapsed_wait = frame_end_wait - frame_start;
+
+        frame_start = std::chrono::high_resolution_clock::now();
 
         compensation_time = wait_time - elapsed_wait;
 
@@ -200,8 +204,6 @@ int main()
                      << " [" << average_fps << "]"
                      << " [" << cartridge_info.game_name << "]";
         glfwSetWindowTitle(graphics_context.window, window_title.str().c_str());
-
-        frame_start = std::chrono::high_resolution_clock::now();
     }
 
     dmg::DestroyImGui();

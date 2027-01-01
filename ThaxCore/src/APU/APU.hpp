@@ -21,8 +21,6 @@ namespace dmg
 
         void Reset();
 
-        void StartFrame();
-        void EndFrame();
         void Update();
         void TickDIV();
 

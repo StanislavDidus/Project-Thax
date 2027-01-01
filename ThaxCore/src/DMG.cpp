@@ -92,35 +92,35 @@ namespace dmg
         }
     }
 
-    void DMG::StartFrame()
+    static std::ofstream sout {"sout.txt"};
+    void DMG::Update()
     {
-    }
-
-    unsigned int DMG::Update()
-    {
+        m_cycles_counter = 0;
         if (m_play_state == PlayState::PLAY)
         {
-            StartFrame();
-            m_apu->StartFrame();
-
             while (m_cycles < globals::T_CYCLES_PER_FRAME)
             {
                 StepInstruction();
+                m_cycles_counter += m_cpu->GetCycles();
             }
-
-            m_apu->EndFrame();
-            EndFrame();
+            m_cycles -= globals::T_CYCLES_PER_FRAME;
         }
         else if (m_play_state == PlayState::PAUSE)
         {
             if (m_cycles >= globals::T_CYCLES_PER_FRAME)
             {
-                EndFrame();
-                StartFrame();
+                m_cycles -= globals::T_CYCLES_PER_FRAME;
             }
         }
 
-        return m_cycles + globals::T_CYCLES_PER_FRAME;
+        sout << m_cycles_counter << "\n";
+    }
+
+    double DMG::GetFrameRate() const
+    {
+        if (m_cycles_counter == 0)
+            return static_cast<double>(globals::T_CYCLES_PER_SECOND) / globals::T_CYCLES_LCD_REFRESH_RATE;
+        return static_cast<double>(globals::T_CYCLES_PER_SECOND) / m_cycles_counter;
     }
 
     void DMG::Reset()
@@ -142,11 +142,6 @@ namespace dmg
         SetState(PlayState::IDLE);
 
         DMG_TRACE(m_logger, "DMG::Reset()");
-    }
-
-    void DMG::EndFrame()
-    {
-        m_cycles -= globals::T_CYCLES_PER_FRAME;
     }
 
     void DMG::UpdateSystem()
@@ -187,7 +182,7 @@ namespace dmg
             m_cpu->Step();
         }
 
-        m_cycles += static_cast<double>(m_cpu->GetCycles());
+        m_cycles += m_cpu->GetCycles();
     }
 
     void DMG::StepFrame()

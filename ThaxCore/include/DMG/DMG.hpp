@@ -47,7 +47,9 @@ namespace dmg
         void LoadROM(const std::filesystem::path& path);
         void LoadBootrom(const std::filesystem::path& path);
 
-        unsigned int Update();
+        void Update();
+
+        [[nodiscard]] double GetFrameRate() const;
 
         void Reset();
 
@@ -102,9 +104,6 @@ namespace dmg
         void SetBusEventsCapture(bool value);
         [[nodiscard]] const std::vector<MemoryEvent>& GetBusEventsDebug() const;
     private:
-        void StartFrame();
-        void EndFrame();
-
         void UpdateSystem();
 
         std::unique_ptr<Cartridge> m_cartridge {};
@@ -123,6 +122,7 @@ namespace dmg
         PlayState m_play_state = PlayState::NONE;
         InitState m_init_state = InitState::STANDARD;
 
+        unsigned int m_cycles_counter = 0;
         unsigned int m_cycles = 0;
 
         Logger m_logger {"DMG"};
