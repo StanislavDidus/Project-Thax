@@ -1,6 +1,5 @@
 #include "PulseChannel.hpp"
 #include "Precompiled.hpp"
-#include "Utils/Math.hpp"
 
 namespace dmg
 {
@@ -60,28 +59,31 @@ namespace dmg
 
     void PulseChannel::TickSweep()
     {
-        if (m_sweep_enabled && GetSweepPace() != 0)
+        const unsigned int pace = GetSweepPace();
+        const unsigned int individual_step = GetSweepIndividualStep();
+        const int direction = (AUDSWEEP.Read() & 0x08) == 0 ? 1 : -1;
+
+        if (m_sweep_enabled && pace != 0)
         {
             m_sweep_timer++;
-            if (m_sweep_timer % GetSweepPace() == 0)
+            if (m_sweep_timer % pace == 0)
             {
-                const unsigned int individual_step = GetSweepIndividualStep();
-                const int mult = (AUDSWEEP.Read() & 0x08) == 0 ? 1 : -1;
-                unsigned int new_frequency = m_shadow_register + (static_cast<int>(m_shadow_register) >> individual_step) * mult;
+                const unsigned int new_frequency = m_shadow_register + (static_cast<int>(m_shadow_register) >> individual_step) * direction;
                 if (new_frequency <= 0x7FF && individual_step != 0)
                 {
                     m_shadow_register = new_frequency;
                     AUDLOW.Write(new_frequency & 0xFF);
-                    AUDHIGH.Write(((AUDHIGH.Read() >> 3) << 3) | (new_frequency & 0x700));
+                    AUDHIGH.Write((AUDHIGH.Read() & 0xF8) | ((new_frequency & 0x700) >> 8));
 
-                    // ???
-                    const unsigned int new_frequency2 = m_shadow_register + (static_cast<int>(m_shadow_register) >> individual_step) * mult;
-                    if (new_frequency2 > 0x7FF)
-                    {
-                        m_enabled = false;
-                    }
                 }
             }
+        }
+
+        // Channel can be turned off by Lt+1 being more than 0x7FF even if sweep is disabled
+        const unsigned int new_frequency = m_shadow_register + (static_cast<int>(m_shadow_register) >> individual_step) * direction;
+        if (new_frequency > 0x7FF)
+        {
+            m_enabled = false;
         }
     }
 
@@ -92,8 +94,8 @@ namespace dmg
             m_envelope_timer++;
             if (m_envelope_timer % GetEnvelopePace() == 0)
             {
-                const int mult = GetBit(AUDENV.Read(), 3) == 0 ? -1 : 1;
-                if (mult == 1)
+                const int direction = GetBit(AUDENV.Read(), 3) == 0 ? -1 : 1;
+                if (direction == 1)
                 {
                     if (m_volume < 15)
                         m_volume++;
@@ -130,7 +132,15 @@ namespace dmg
 
     void PulseChannel::WriteAUDENV(uint16_t value)
     {
+        const bool old_state = GetEnvelopePace() != 0;
         AUDENV.Write(value);
+        const bool new_state = GetEnvelopePace() != 0;
+
+        if (!old_state && new_state)
+            m_envelope_timer = 0;
+
+        if (m_enabled)
+            Trigger();
     }
 
     void PulseChannel::WriteAUDLOW(uint16_t value)
@@ -191,8 +201,8 @@ namespace dmg
 
         if (individual_step != 0)
         {
-            const int mult = (AUDSWEEP.Read() & 0x08) == 0 ? 1 : -1;
-            m_shadow_register += (static_cast<int>(m_shadow_register) >> individual_step) * mult;
+            const int direction = (AUDSWEEP.Read() & 0x08) == 0 ? 1 : -1;
+            m_shadow_register += (static_cast<int>(m_shadow_register) >> individual_step) * direction;
             if (m_shadow_register > 0x7FF)
             {
                 m_enabled = false;

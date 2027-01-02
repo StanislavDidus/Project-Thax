@@ -105,7 +105,15 @@ namespace dmg
 
     void NoiseChannel::WriteAUDENV(uint8_t value)
     {
+        const bool old_state = GetEnvelopePace() != 0;
         AUDENV.Write(value);
+        const bool new_state = GetEnvelopePace() != 0;
+
+        if (!old_state && new_state)
+            m_envelope_timer = 0;
+
+        if (m_enabled)
+            Trigger();
     }
 
     void NoiseChannel::WriteAUDPOLY(uint8_t value)

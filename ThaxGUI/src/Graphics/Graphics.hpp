@@ -82,10 +82,11 @@ namespace dmg
         uint8_t b = 0;
     };
 
-    template<std::size_t N>
-    std::array<uint8_t, N * 3> ConvertBufferToRGB(const std::array<uint8_t, N>& buffer)
+    inline void GenerateTextureFromBuffer(unsigned int gl_texture, int texture_width, int texture_height, std::span<const uint8_t> buffer)
     {
-        std::array<uint8_t, N * 3> rgb;
+        glBindTexture(GL_TEXTURE_2D, gl_texture);
+
+        const auto rgb = std::make_unique<std::vector<uint8_t>>(buffer.size() * 3);
 
         static RGBColor c00 = {.r = 162, .g = 180, .b = 30};
         static RGBColor c01 = {.r = 104, .g = 135, .b = 30};
@@ -99,34 +100,6 @@ namespace dmg
             else if (buffer[i] == 0b01) color = c01;
             else if (buffer[i] == 0b10) color = c10;
             else if (buffer[i] == 0b11) color = c11;
-
-            rgb[i * 3 + 0] = color.r;
-            rgb[i * 3 + 1] = color.g;
-            rgb[i * 3 + 2] = color.b;
-        }
-
-        return rgb;
-    }
-
-    inline void GenerateTextureFromBuffer(unsigned int gl_texture, int texture_width, int texture_height, std::unique_ptr<std::vector<uint8_t>> buffer)
-    {
-        glBindTexture(GL_TEXTURE_2D, gl_texture);
-
-        std::unique_ptr<std::vector<uint8_t>> rgb = std::make_unique<std::vector<uint8_t>>();
-        rgb->resize(buffer->size() * 3);
-
-        static RGBColor c00 = {.r = 139,.g = 172, .b = 15};
-        static RGBColor c01 = {.r = 48, .g = 98, .b = 48};
-        static RGBColor c10 = {.r = 15, .g = 56, .b = 15};
-        static RGBColor c11 = {.r = 15, .g = 56, .b = 15};
-
-        for (int i = 0; i < buffer->size(); ++i)
-        {
-            RGBColor color{};
-            if ((*buffer)[i] == 0b00) color = c00;
-            else if ((*buffer)[i] == 0b01) color = c01;
-            else if ((*buffer)[i] == 0b10) color = c10;
-            else if ((*buffer)[i] == 0b11) color = c11;
 
             (*rgb)[i * 3 + 0] = color.r;
             (*rgb)[i * 3 + 1] = color.g;

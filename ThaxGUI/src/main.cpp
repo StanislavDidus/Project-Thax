@@ -91,11 +91,7 @@ int main()
         const std::chrono::duration<double> frame_duration {1.0 / dmg.GetFrameRate()};
 
         // Update OpenGL textures with data from the emulator
-        glBindTexture(GL_TEXTURE_2D, lcd_texture);
-        auto lcd_buffer_rgb = dmg::ConvertBufferToRGB(dmg.GetFrameBuffer());
-        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0,
-            dmg::globals::LCD_WIDTH, dmg::globals::LCD_HEIGHT,
-            GL_RGB, GL_UNSIGNED_BYTE, lcd_buffer_rgb.data());
+        dmg::GenerateTextureFromBuffer(lcd_texture, dmg::globals::LCD_WIDTH, dmg::globals::LCD_HEIGHT, dmg.GetFrameBuffer());
 
         dmg::DMGInfo dmg_info = dmg.GetDMGInfo();
         dmg::CartridgeInfo cartridge_info = dmg_info.cartridge_info.value();

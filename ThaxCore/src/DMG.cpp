@@ -133,6 +133,7 @@ namespace dmg
         if (m_ppu) m_ppu->Reset();
         if (m_timer) m_timer->Reset();
         if (m_serial_port) m_serial_port->Reset();
+        if (m_apu) m_apu->Reset();
         if (m_joypad) m_joypad->Reset();
         if (m_interrupt_controller) m_interrupt_controller->Reset();
         if (m_dma_controller) m_dma_controller->Reset();

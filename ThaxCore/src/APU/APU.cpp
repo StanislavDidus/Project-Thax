@@ -30,6 +30,7 @@ namespace dmg
     {
         DIV_APU = 0;
         m_sample_counter = 0.0;
+        m_stream_started = false;
 
         ClearQueue(m_samples_buffer);
         m_cached_sample = {0.0f, 0.0f};
@@ -128,7 +129,7 @@ namespace dmg
     std::vector<std::pair<float, float>> APU::PopAudioSamples(const unsigned int count)
     {
         std::vector<std::pair<float, float>> samples {};
-        samples.reserve(count * 2);
+        samples.reserve(count);
 
         aout << m_samples_buffer.size() << "," << count << "\n";
 
@@ -140,6 +141,7 @@ namespace dmg
             {
                 //std::cout << "Underrun happened" << std::endl;
                 samples.emplace_back(m_cached_sample);
+                //samples.emplace_back(0.0f, 0.0f);
                 return samples;
             }
 
